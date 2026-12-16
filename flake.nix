@@ -29,16 +29,38 @@
       cross = native.extendModules {
         modules = [ ./hosts/cepheus/cross.nix ];
       };
+
+      mkImage =
+        { username ? "cepheus", password ? "cepheus" }:
+        let
+          cfg = cross.extendModules {
+            modules = [
+              {
+                cepheus.username = username;
+                cepheus.password = password;
+              }
+            ];
+          };
+        in
+        {
+          kernel = cfg.config.system.build.kernel;
+          rootfs = cfg.config.system.build.cepheusRootfs;
+          esp = cfg.config.system.build.cepheusEsp;
+        };
     in
     {
       nixosConfigurations.cepheus = native;
 
-      packages.${system} = {
-        kernel = cross.config.system.build.kernel;
-        rootfs = cross.config.system.build.cepheusRootfs;
-        esp = cross.config.system.build.cepheusEsp;
-        default = cross.config.system.build.cepheusEsp;
-      };
+      inherit mkImage;
+
+      packages.${system} =
+        let
+          image = mkImage { };
+        in
+        {
+          inherit (image) kernel rootfs esp;
+          default = image.esp;
+        };
 
       formatter.${system} = nixpkgs.legacyPackages.${system}.nixfmt;
     };

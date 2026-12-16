@@ -1,4 +1,4 @@
-{ lib, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 {
   system.stateVersion = "26.11";
 
@@ -15,15 +15,15 @@
     settings.PermitRootLogin = "no";
   };
 
-  users.users.cepheus = {
+  users.users.${config.cepheus.username} = {
     isNormalUser = true;
     extraGroups = [ "wheel" "networkmanager" ];
-    initialPassword = "cepheus";
+    initialPassword = config.cepheus.password;
   };
 
   security.sudo.wheelNeedsPassword = false;
 
-  services.getty.autologinUser = "cepheus";
+  services.getty.autologinUser = config.cepheus.username;
   programs.bash.interactiveShellInit = lib.mkAfter ''
     fastfetch
   '';

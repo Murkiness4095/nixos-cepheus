@@ -7,6 +7,7 @@
 
 - 第一版镜像只做 TTY 启动验证：自动登录、运行 `fastfetch`。
 - 镜像全部由 GitHub Actions 构建，本地不构建镜像。
+- Actions 缓存 Nix store（`cache-nix-action`），重复构建会复用内核产物。
 - 硬件支持来自 Mu UEFI 固件和 SM8150 内核；WiFi、蓝牙、音频、摄像头等尚未在 NixOS 下验证。
 
 ## 前置条件
@@ -21,7 +22,7 @@
 
 ## 构建
 
-推送到 `main` 或手动触发 GitHub Actions。工作流 `build` 产出：
+推送到 `main` 或手动触发 GitHub Actions（`workflow_dispatch` 可填镜像用户名和密码，默认都是 `cepheus`）。工作流 `build` 产出：
 
 - `rootfs.img`：NixOS ext4 根文件系统，首次启动自动扩容。
 - `esp.img`：FAT32 ESP，含 systemd-boot、内核和 initrd。
@@ -41,7 +42,7 @@ fastboot flash linux rootfs.img
 ESP 按 UEFI 项目的方式写入（recovery 挂载后推送，或直接 dd/刷写 `esp.img` 到 ESP 分区）。
 不要擦除 UEFI 固件所在的 boot 分区。
 
-首次启动后 TTY 自动登录 `cepheus`（密码 `cepheus`），并显示 `fastfetch`。
+首次启动后 TTY 自动登录（默认用户 `cepheus`，密码 `cepheus`），并显示 `fastfetch`。
 之后在设备上 `nixos-rebuild switch` 即可更新世代，不需要重新刷 boot。
 
 ## 仓库结构

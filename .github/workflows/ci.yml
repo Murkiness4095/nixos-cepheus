@@ -5,6 +5,15 @@ on:
     branches: [ main ]
   pull_request:
   workflow_dispatch:
+    inputs:
+      username:
+        description: Image login username
+        required: false
+        default: cepheus
+      password:
+        description: Image login password
+        required: false
+        default: cepheus
 
 concurrency:
   group: build-${{ github.ref }}
@@ -15,6 +24,10 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    env:
+      FLAKE_DIR: ${{ github.workspace }}
+      CEPHEUS_USERNAME: ${{ github.event.inputs.username || 'cepheus' }}
+      CEPHEUS_PASSWORD: ${{ github.event.inputs.password || 'cepheus' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -23,17 +36,23 @@ jobs:
           extra_nix_config: |
             experimental-features = nix-command flakes
 
+      - uses: nix-community/cache-nix-action@v7
+        with:
+          primary-key: cepheus-${{ hashFiles('flake.lock', 'flake.nix') }}
+          restore-prefixes-first-match: cepheus-
+          gc-max-store-size-linux: 8G
+
       - name: Evaluate flake
         run: nix flake check --no-build
 
       - name: Build kernel
-        run: nix build .#kernel --out-link result-kernel -L
+        run: nix build --impure --expr '(import ./ci).kernel' --out-link result-kernel -L
 
       - name: Build root filesystem
-        run: nix build .#rootfs --out-link result-rootfs -L
+        run: nix build --impure --expr '(import ./ci).rootfs' --out-link result-rootfs -L
 
       - name: Build ESP
-        run: nix build .#esp --out-link result-esp -L
+        run: nix build --impure --expr '(import ./ci).esp' --out-link result-esp -L
 
       - name: Collect artifacts
         run: |

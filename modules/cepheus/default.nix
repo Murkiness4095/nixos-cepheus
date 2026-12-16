@@ -41,6 +41,18 @@ in
       default = "512M";
       description = "Size of the generated ESP image.";
     };
+
+    username = lib.mkOption {
+      type = lib.types.str;
+      default = "cepheus";
+      description = "Username of the primary image user.";
+    };
+
+    password = lib.mkOption {
+      type = lib.types.str;
+      default = "cepheus";
+      description = "Initial password of the primary image user (testing only, stored in the Nix store).";
+    };
   };
 
   config = {
