@@ -1,0 +1,50 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: cachix/install-nix-action@v27
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Evaluate flake
+        run: nix flake check --no-build
+
+      - name: Build kernel
+        run: nix build .#kernel --out-link result-kernel -L
+
+      - name: Build root filesystem
+        run: nix build .#rootfs --out-link result-rootfs -L
+
+      - name: Build ESP
+        run: nix build .#esp --out-link result-esp -L
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p dist
+          cp -L result-rootfs dist/rootfs.img
+          cp -L result-esp dist/esp.img
+          cp -L result-kernel/Image dist/Image
+          sha256sum dist/* > dist/SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cepheus-tty
+          path: dist
+          if-no-files-found: error

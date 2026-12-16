@@ -1,0 +1,37 @@
+{
+  "nodes": {
+    "cepheus-linux": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797388934,
+        "narHash": "sha256-kvpN8bJSoNoK6n9yheuTXYXWVD6JrXibDHS/0mYr1C8=",
+        "type": "tarball",
+        "url": "https://github.com/qianxiao1234/cepheus-linux/archive/c64a93adf665b1e66d33e7cca5dd458c563c9487.tar.gz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://github.com/qianxiao1234/cepheus-linux/archive/c64a93adf665b1e66d33e7cca5dd458c563c9487.tar.gz"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1797333387,
+        "narHash": "sha256-9v7b6pvlx1WyNgmmyRbquy/NZUev21epOQBK3x6jFUM=",
+        "type": "tarball",
+        "url": "https://github.com/NixOS/nixpkgs/archive/0e38b80e89954d74990f056730ca713b6d95cdd6.tar.gz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://github.com/NixOS/nixpkgs/archive/0e38b80e89954d74990f056730ca713b6d95cdd6.tar.gz"
+      }
+    },
+    "root": {
+      "inputs": {
+        "cepheus-linux": "cepheus-linux",
+        "nixpkgs": "nixpkgs"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}
