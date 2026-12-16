@@ -1,10 +1,19 @@
 { config, lib, cepheusLinux, pkgs, ... }:
 let
+  # The upstream config embeds GPU firmware from an absolute path on the
+  # author's machine. Drop it for now; the TTY image does not need GPU
+  # firmware, and it can be reinstated from a proper firmware package later.
+  cepheusConfig = pkgs.buildPackages.runCommand "cepheus-kernel.config" { } ''
+    sed -e 's|^CONFIG_EXTRA_FIRMWARE=.*|CONFIG_EXTRA_FIRMWARE=""|' \
+        -e '/^CONFIG_EXTRA_FIRMWARE_DIR=/d' \
+        ${cepheusLinux}/cepheus/cepheus.config > $out
+  '';
+
   cepheusKernel = pkgs.linuxManualConfig {
     version = "7.0.0";
     modDirVersion = "7.0.0-sm8150";
     src = cepheusLinux;
-    configfile = "${cepheusLinux}/cepheus/cepheus.config";
+    configfile = cepheusConfig;
     features = {
       efiBootStub = true;
     };
