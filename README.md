@@ -8,6 +8,7 @@
 - 第一版镜像只做 TTY 启动验证：自动登录、运行 `fastfetch`。
 - 镜像全部由 GitHub Actions 构建，本地不构建镜像。
 - Actions 缓存 Nix store（`cache-nix-action`），重复构建会复用内核产物。
+- 可选 Cachix 二进制缓存：配置 `CACHIX_AUTH_TOKEN` secret（以及可选的 `CACHIX_CACHE_NAME` variable，默认 `cepheus`）后，每个成功构建的 derivation 会立即推送，失败或取消的构建不会丢掉之前的结果。
 - 硬件支持来自 Mu UEFI 固件和 SM8150 内核；WiFi、蓝牙、音频、摄像头等尚未在 NixOS 下验证。
 
 ## 前置条件

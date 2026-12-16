@@ -28,6 +28,8 @@ jobs:
       FLAKE_DIR: ${{ github.workspace }}
       CEPHEUS_USERNAME: ${{ github.event.inputs.username || 'cepheus' }}
       CEPHEUS_PASSWORD: ${{ github.event.inputs.password || 'cepheus' }}
+      CACHIX_CACHE_NAME: ${{ vars.CACHIX_CACHE_NAME || 'cepheus' }}
+      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -36,11 +38,28 @@ jobs:
           extra_nix_config: |
             experimental-features = nix-command flakes
 
+      # A binary cache is the only way to persist each derivation as soon as it
+      # finishes: cache-nix-action saves one snapshot in a post step that runs
+      # only when the whole job succeeds, so a later failure loses everything.
+      # With Cachix, every successful build is pushed immediately and survives
+      # failures and cancelled runs. Requires a cache at cachix.org and the
+      # CACHIX_AUTH_TOKEN secret; without it the job falls back to the GitHub
+      # Actions cache below.
+      - name: Set up Cachix
+        if: env.CACHIX_AUTH_TOKEN != ''
+        uses: cachix/cachix-action@v15
+        with:
+          name: ${{ env.CACHIX_CACHE_NAME }}
+          authToken: ${{ env.CACHIX_AUTH_TOKEN }}
+
       - uses: nix-community/cache-nix-action@v7
         with:
           primary-key: cepheus-${{ hashFiles('flake.lock', 'flake.nix') }}
           restore-prefixes-first-match: cepheus-
           gc-max-store-size-linux: 8G
+          # Cachix already stores everything incrementally; don't duplicate the
+          # store into the 10G-per-repo GitHub cache.
+          save: ${{ env.CACHIX_AUTH_TOKEN == '' }}
 
       - name: Evaluate flake
         run: nix flake check --no-build
