@@ -3,6 +3,7 @@
   imports = [
     ./kernel.nix
     ./boot.nix
+    ./tmpfs-root.nix
     ./firmware.nix
     ./audio.nix
     ./usb-network.nix

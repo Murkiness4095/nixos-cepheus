@@ -2,12 +2,6 @@
 {
   nixpkgs.hostPlatform = lib.mkDefault "aarch64-linux";
 
-  fileSystems."/" = {
-    device = "/dev/disk/by-partlabel/${config.cepheus.rootPartition}";
-    fsType = "ext4";
-    autoResize = true;
-  };
-
   fileSystems."/boot/efi" = {
     device = "/dev/disk/by-partlabel/${config.cepheus.espPartition}";
     fsType = "vfat";

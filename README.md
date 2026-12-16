@@ -57,6 +57,14 @@ gh workflow run ci.yml --ref ci/denial -f variant=denial
 
 从 [minimal](examples/minimal/) 或 [flake-parts](examples/flake-parts/) 任选一份复制到个人配置仓库。两者都提供 `.#cepheus` 命令行系统，继承相同的内核、设备树和固件。首次使用前确认已有账号和密码。
 
+### 可选的 tmpfs 根目录
+
+默认使用 ext4。已启动过的系统可将 [tmpfs-root.nix](examples/tmpfs-root.nix) 复制到个人配置，在 NixOS 模块中添加 `imports = [ ./tmpfs-root.nix ];`，或直接设置 `cepheus.rootfs.tmpfsRoot.enable = true;`。根目录上限为内存的 25%，按需分配。
+
+原 ext4 分区挂到 `/sysroot-storage`，沿用 `cepheus.rootPartition` 和自动扩容。`/nix`、`/etc`、`/var/lib` 和 `/home` 直接绑定原目录，账号、SSH 密钥和用户文件继续保留。`/boot/efi` 仍单独挂载 ESP。`/root`、`/var/log` 等未持久化目录的新内容会在重启后丢失。设置 `cepheus.rootfs.tmpfsRoot.persistHome = false;` 后，`/home` 也会随重启清空，原文件仍在 `/sysroot-storage/home`。
+
+先确认上述源目录存在。使用 `nixos-rebuild boot --flake .#cepheus` 生成新世代，检查启动项使用适配本机的设备树并保留旧 ext4 启动项，再重启。用 `findmnt -M /` 和 `findmnt -M /nix` 确认分别为 tmpfs 和 ext4。回退时选择旧世代，或关闭选项后重新构建并重启。
+
 ### 在设备配置中启用 Denial
 
 将本仓库作为 flake 输入 `cepheus`，在设备的 NixOS 模块中导入：
