@@ -12,7 +12,16 @@ verify() {
 
 if [[ $1 == probe ]]; then
   # A successful setup step alone does not prove the action chose daemon mode.
-  test -S "${CACHIX_DAEMON_DIR:?Cachix daemon unavailable}/daemon.sock"
+  socket="${CACHIX_DAEMON_DIR:?Cachix daemon unavailable}/daemon.sock"
+  # The action spawns the daemon asynchronously. Wait for its socket to bind.
+  for ((attempt=0; attempt<30; attempt++)); do
+    [[ -S $socket ]] && break
+    sleep 1
+  done
+  if [[ ! -S $socket ]]; then
+    echo '::error::Cachix daemon did not create its socket within 30 seconds.'
+    exit 1
+  fi
   nix config show substituters | grep -F "$cache"
   probe=$(nix build --no-link --print-out-paths --impure --file ci/probe.nix)
   # Only the post-build hook can publish this unique output. Read the full NAR.
