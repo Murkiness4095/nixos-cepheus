@@ -1,0 +1,11 @@
+--- a/arch/arm64/boot/dts/qcom/sm8150-xiaomi-cepheus.dts
++++ b/arch/arm64/boot/dts/qcom/sm8150-xiaomi-cepheus.dts
+@@ -818,3 +818,3 @@
+ &gpu_zap_shader {
+-	firmware-name = "qcom/sm8150/a640_zap.mdt";
++	firmware-name = "qcom/sm8150/xiaomi/cepheus/a640_zap.mbn";
+ };
+@@ -823 +823,2 @@
+-&remoteproc_adsp {
++&remoteproc_adsp {
++	firmware-name = "qcom/sm8150/xiaomi/cepheus/adsp.mbn";

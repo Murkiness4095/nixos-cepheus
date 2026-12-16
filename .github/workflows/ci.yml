@@ -1,11 +1,18 @@
 name: build
+run-name: Build cepheus-${{ inputs.variant || 'tty' }} (${{ github.ref_name }})
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
+    paths-ignore: ['**/*.md', 'examples/**']
   pull_request:
   workflow_dispatch:
     inputs:
+      variant:
+        description: Image variant
+        type: choice
+        options: [tty, denial]
+        default: tty
       username:
         description: Image login username
         required: false
@@ -16,73 +23,97 @@ on:
         default: cepheus
 
 concurrency:
-  group: build-${{ github.ref }}
-  cancel-in-progress: true
+  group: build-${{ github.ref }}-${{ inputs.variant || 'tty' }}
+  cancel-in-progress: false
 
 jobs:
   images:
-    runs-on: ubuntu-latest
+    # One native toolchain and kernel closure for both images and device rebuilds.
+    runs-on: ubuntu-24.04-arm
     permissions:
       contents: read
     env:
+      CEPHEUS_VARIANT: ${{ inputs.variant || 'tty' }}
       FLAKE_DIR: ${{ github.workspace }}
       CEPHEUS_USERNAME: ${{ github.event.inputs.username || 'cepheus' }}
       CEPHEUS_PASSWORD: ${{ github.event.inputs.password || 'cepheus' }}
-      CACHIX_CACHE_NAME: ${{ vars.CACHIX_CACHE_NAME || 'cepheus' }}
-      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      CACHIX_CACHE_NAME: ${{ vars.CACHIX_CACHE_NAME || 'nixos-cepheus' }}
     steps:
+      - name: Require a writable cache for image builds
+        if: github.event_name != 'pull_request'
+        env:
+          TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: |
+          if [[ -z "$TOKEN" ]]; then
+            echo '::error::Missing CACHIX_AUTH_TOKEN. Refusing an uncached image build.'
+            exit 1
+          fi
+
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: cachix/install-nix-action@v27
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
+            narinfo-cache-negative-ttl = 0
+            fallback = false
 
-      # A binary cache is the only way to persist each derivation as soon as it
-      # finishes: cache-nix-action saves one snapshot in a post step that runs
-      # only when the whole job succeeds, so a later failure loses everything.
-      # With Cachix, every successful build is pushed immediately and survives
-      # failures and cancelled runs. Requires a cache at cachix.org and the
-      # CACHIX_AUTH_TOKEN secret; without it the job falls back to the GitHub
-      # Actions cache below.
-      - name: Set up Cachix
-        if: env.CACHIX_AUTH_TOKEN != ''
+      - name: Evaluate image and check initrd drivers
+        run: |
+          nix eval --impure --json --file ci/plan.nix > "$RUNNER_TEMP/cepheus-plan.json"
+          nix flake check --no-build
+
+      - name: Test ESP layout
+        run: nix build --no-link .#checks.aarch64-linux.esp-layout
+
+      # PRs stop after validation and never receive cache write credentials.
+      - name: Start incremental Cachix uploads
+        if: github.event_name != 'pull_request'
         uses: cachix/cachix-action@v15
         with:
           name: ${{ env.CACHIX_CACHE_NAME }}
-          authToken: ${{ env.CACHIX_AUTH_TOKEN }}
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          useDaemon: true
 
-      - uses: nix-community/cache-nix-action@v7
-        with:
-          primary-key: cepheus-${{ hashFiles('flake.lock', 'flake.nix') }}
-          restore-prefixes-first-match: cepheus-
-          gc-max-store-size-linux: 8G
-          # Cachix already stores everything incrementally; don't duplicate the
-          # store into the 10G-per-repo GitHub cache.
-          save: ${{ env.CACHIX_AUTH_TOKEN == '' }}
+      - name: Verify daemon upload, download and signature
+        if: github.event_name != 'pull_request'
+        timeout-minutes: 3
+        run: bash ci/cache.sh probe
 
-      - name: Evaluate flake
-        run: nix flake check --no-build
+      - name: Build or restore kernel and modules
+        if: github.event_name != 'pull_request'
+        run: bash ci/cache.sh kernel kernelModules
 
-      - name: Build kernel
-        run: nix build --impure --expr '(import ./ci).kernel' --out-link result-kernel -L
+      - name: Validate module closure and build initrd
+        if: github.event_name != 'pull_request'
+        run: bash ci/cache.sh modulesClosure initialRamdisk
 
-      - name: Build root filesystem
-        run: nix build --impure --expr '(import ./ci).rootfs' --out-link result-rootfs -L
+      - name: Build or restore Denial
+        if: github.event_name == 'workflow_dispatch' && inputs.variant == 'denial'
+        run: bash ci/cache.sh denial
 
-      - name: Build ESP
-        run: nix build --impure --expr '(import ./ci).esp' --out-link result-esp -L
+      - name: Build or restore NixOS system
+        if: github.event_name != 'pull_request'
+        run: bash ci/cache.sh toplevel
+
+      - name: Build or restore ESP and root filesystem
+        if: github.event_name != 'pull_request'
+        run: bash ci/cache.sh esp rootfs
 
       - name: Collect artifacts
+        if: github.event_name != 'pull_request'
         run: |
           mkdir -p dist
-          cp -L result-rootfs dist/rootfs.img
-          cp -L result-esp dist/esp.img
-          cp -L result-kernel/Image dist/Image
-          sha256sum dist/* > dist/SHA256SUMS
+          ln -s "$(realpath result-rootfs)" dist/rootfs.img
+          ln -s "$(realpath result-esp)" dist/esp.img
+          ln -s "$(realpath result-kernel/Image)" dist/Image
+          (cd dist && sha256sum Image esp.img rootfs.img > SHA256SUMS)
 
       - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
         with:
-          name: cepheus-tty
+          name: cepheus-${{ env.CEPHEUS_VARIANT }}
           path: dist
           if-no-files-found: error
