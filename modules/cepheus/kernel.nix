@@ -12,7 +12,14 @@ let
 
   cepheusConfigText = lib.concatStringsSep "\n" (
     map (
-      line: if lib.hasPrefix "CONFIG_EXTRA_FIRMWARE=" line then "CONFIG_EXTRA_FIRMWARE=\"\"" else line
+      line:
+      if lib.hasPrefix "CONFIG_EXTRA_FIRMWARE=" line then
+        "CONFIG_EXTRA_FIRMWARE=\"\""
+      # NixOS uses this match in both IPv4 and IPv6 firewall chains.
+      else if line == "# CONFIG_NETFILTER_XT_MATCH_PKTTYPE is not set" then
+        "CONFIG_NETFILTER_XT_MATCH_PKTTYPE=m"
+      else
+        line
     ) (builtins.filter (line: !(lib.hasPrefix "CONFIG_EXTRA_FIRMWARE_DIR=" line)) cepheusConfigLines)
   );
 
@@ -74,6 +81,10 @@ let
       {
         name = "cepheus-firmware-paths";
         patch = ./firmware-paths.patch;
+      }
+      {
+        name = "cepheus-ufs-power";
+        patch = ./ufs-power.patch;
       }
     ];
     configfile = cepheusConfig;

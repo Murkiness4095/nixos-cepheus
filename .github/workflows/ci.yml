@@ -87,6 +87,10 @@ jobs:
         with:
           stage: kernel
 
+      - name: Verify firewall module in the built kernel
+        if: github.event_name != 'pull_request'
+        run: test -n "$(find result-kernelModules/lib/modules -name 'xt_pkttype.ko*' -print -quit)"
+
       - name: Module closure and initrd
         if: github.event_name != 'pull_request'
         uses: ./.github/actions/nix-stage

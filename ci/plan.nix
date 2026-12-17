@@ -21,6 +21,9 @@ let
     };
 in
 assert lib.assertMsg (
+  image.kernel.config ? CONFIG_NETFILTER_XT_MATCH_PKTTYPE
+) "The NixOS iptables firewall requires xt_pkttype";
+assert lib.assertMsg (
   missing == [ ]
 ) "Check initrd drivers against cepheus.config: ${lib.concatStringsSep ", " missing}";
 builtins.mapAttrs (

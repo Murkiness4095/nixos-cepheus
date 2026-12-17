@@ -5,7 +5,7 @@ packer=$(realpath "$(dirname "$0")/../modules/cepheus/make-esp.sh")
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"
-export bootspec=boot.json out=test.img espSize=64M rootPartition=test-root
+export bootspec=boot.json out=test.img espSize=512M rootPartition=test-root
 export loaderConf=loader.conf systemdBoot=boot.efi
 printf 'default nixos.conf\n' > loader.conf
 for file in boot.efi Image initrd board.dtb; do echo "$file" > "$file"; done
@@ -20,12 +20,12 @@ cat > boot.json <<'JSON'
 JSON
 bash "$packer"
 mtype -i "$out" ::/loader/entries/nixos.conf > primary
-mtype -i "$out" ::/loader/entries/nixos-uefi.conf > fallback
+# FAT BPB offsets 11..13: bytes per sector (little endian), sectors per cluster.
+test "$(od -An -tx1 -j11 -N3 "$out" | tr -d ' ')" = 001001
+fsck.fat -n "$out"
+test "$(mdir -b -i "$out" ::/loader/entries/)" = '::/loader/entries/nixos.conf'
 grep -Fx 'devicetree /EFI/nixos/cepheus.dtb' primary
-if grep -q '^devicetree ' fallback; then exit 1; fi
-for entry in primary fallback; do
-  grep -Fx 'options init=/test/init root=PARTLABEL=test-root rootfstype=ext4 rw console=tty0 rootwait' "$entry"
-done
+grep -Fx 'options init=/test/init root=PARTLABEL=test-root rootfstype=ext4 rw console=tty0 rootwait' primary
 mtype -i "$out" ::/EFI/nixos/cepheus.dtb | cmp - board.dtb
 mtype -i "$out" ::/EFI/BOOT/BOOTAA64.EFI | cmp - boot.efi
 printf '{}\n' > boot.json

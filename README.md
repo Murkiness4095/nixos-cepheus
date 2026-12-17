@@ -3,7 +3,7 @@
 在小米 9（`cepheus`，骁龙 855 / SM8150）上运行 NixOS。实测启动链为 **Mu UEFI → systemd-boot → Linux 7.0.0-sm8150 → NixOS 27.05 TTY**。系统装在手机内置 UFS 上，已验证 ext4 根目录和可选的 tmpfs 根目录。
 
 > [!WARNING]
-> **当前 CI 镜像还不能按原样复现实机启动。** 测试机使用按 4096 字节逻辑扇区重新制作的 ESP，以及修正 UFS 供电的内核设备树。直接覆盖 ESP 会丢失这些修正。菜单中的 `UEFI DTB` 在测试机上曾导致白屏和竖线，请勿选择。
+> **新镜像仍待真机回归。** 已验证的手机使用手工修正的 ESP 和设备树。本仓库已将 4096 字节逻辑扇区和 UFS 供电修正纳入构建。旧镜像菜单中的 `UEFI DTB` 曾导致白屏和竖线，请勿选择。升级前保留可用的 ESP 和系统世代。
 
 ![米 9 实机 TTY，根目录使用 tmpfs，持久化分区使用 ext4](docs/cepheus-tmpfs-landscape.png)
 
@@ -47,7 +47,7 @@ nixConfig = {
 
 | 组件 | 上游与版本 | 本仓库的工作 |
 | --- | --- | --- |
-| Linux 内核、配置和设备树 | [qianxiao1234/cepheus-linux · c64a93a](https://github.com/qianxiao1234/cepheus-linux/tree/c64a93adf665b1e66d33e7cca5dd458c563c9487) | [内核模块](modules/cepheus/kernel.nix) 读取 `cepheus/cepheus.config`，从源码推导版本，调整 [GPU 与 ADSP 固件路径](modules/cepheus/firmware-paths.patch)。实机 UFS 修正还未合入。 |
+| Linux 内核、配置和设备树 | [qianxiao1234/cepheus-linux · c64a93a](https://github.com/qianxiao1234/cepheus-linux/tree/c64a93adf665b1e66d33e7cca5dd458c563c9487) | [内核模块](modules/cepheus/kernel.nix) 读取 `cepheus/cepheus.config`，从源码推导版本，调整 [GPU 与 ADSP 固件路径](modules/cepheus/firmware-paths.patch)。[UFS 补丁](modules/cepheus/ufs-power.patch) 沿用实测供电设置。 |
 | Mu UEFI | [Project Aloha · 2412.74](https://github.com/Project-Aloha/mu_aloha_platforms/releases/tag/2412.74) | 实机使用 `uefi-images-hana-sm8150.zip` 中的 `xiaomi-cepheus_NOSB.img`。UEFI 需单独取得，`esp.img` 不含它。 |
 | 设备固件、ALSA UCM2 | [qaz6750/linux-xiaomi-cepheus-uefi · 5eb6480](https://github.com/qaz6750/linux-xiaomi-cepheus-uefi/tree/5eb6480bd2a654e43b2d493aae0dbea2ca0b954e) | 从该米 9 Ubuntu 移植的固件目录[选取文件](packages/firmware-cepheus.nix)，合并 [UCM2 配置](packages/alsa-ucm-cepheus.nix)。`cepheus-support` 通过 fork 固定同一提交。 |
 
