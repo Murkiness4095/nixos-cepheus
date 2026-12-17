@@ -37,18 +37,7 @@ jobs:
       FLAKE_DIR: ${{ github.workspace }}
       CEPHEUS_USERNAME: ${{ github.event.inputs.username || 'cepheus' }}
       CEPHEUS_PASSWORD: ${{ github.event.inputs.password || 'cepheus' }}
-      CACHIX_CACHE_NAME: ${{ vars.CACHIX_CACHE_NAME || 'nixos-cepheus' }}
     steps:
-      - name: Require a writable cache for image builds
-        if: github.event_name != 'pull_request'
-        env:
-          TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
-        run: |
-          if [[ -z "$TOKEN" ]]; then
-            echo '::error::Missing CACHIX_AUTH_TOKEN. Refusing an uncached image build.'
-            exit 1
-          fi
-
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -59,48 +48,60 @@ jobs:
             experimental-features = nix-command flakes
             narinfo-cache-negative-ttl = 0
             fallback = false
+            extra-substituters = https://nixos-cepheus.cachix.org
+            extra-trusted-public-keys = nixos-cepheus.cachix.org-1:8Z01xtGR5mKaLCgQO64CetT/YeY4fesbwwx4qYNRUIE=
 
       - name: Evaluate image and check initrd drivers
         run: |
           nix eval --impure --json --file ci/plan.nix > "$RUNNER_TEMP/cepheus-plan.json"
           nix flake check --no-build
 
+      - name: Test cache export and restore
+        run: bash ci/test-cache.sh
+
       - name: Test ESP layout
         run: nix build --no-link .#checks.aarch64-linux.esp-layout
 
-      # PRs stop after validation and never receive cache write credentials.
-      - name: Start incremental Cachix uploads
-        if: github.event_name != 'pull_request'
-        uses: cachix/cachix-action@v15
-        with:
-          name: ${{ env.CACHIX_CACHE_NAME }}
-          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
-          useDaemon: true
-
-      - name: Verify daemon upload, download and signature
-        if: github.event_name != 'pull_request'
-        timeout-minutes: 3
-        run: bash ci/cache.sh probe
-
-      - name: Build or restore kernel and modules
-        if: github.event_name != 'pull_request'
-        run: bash ci/cache.sh kernel kernelModules
-
-      - name: Validate module closure and build initrd
-        if: github.event_name != 'pull_request'
-        run: bash ci/cache.sh modulesClosure initialRamdisk
-
+      # No post-build hook. Only the explicit Denial push gets a token.
       - name: Build or restore Denial
         if: github.event_name == 'workflow_dispatch' && inputs.variant == 'denial'
-        run: bash ci/cache.sh denial
+        run: |
+          bash ci/cache.sh build denial
+          nix build --impure --out-link cachix-cli --expr \
+            '(builtins.getFlake (builtins.getEnv "FLAKE_DIR")).inputs.nixpkgs.legacyPackages.aarch64-linux.cachix'
 
-      - name: Build or restore NixOS system
-        if: github.event_name != 'pull_request'
-        run: bash ci/cache.sh toplevel
+      - name: Publish only Denial and its runtime closure
+        if: github.event_name == 'workflow_dispatch' && inputs.variant == 'denial'
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: |
+          : "${CACHIX_AUTH_TOKEN:?Missing Cachix token for Denial}"
+          path=$(jq -er '.denial.path' "$RUNNER_TEMP/cepheus-plan.json")
+          test "$(realpath result-denial)" = "$path"
+          ./cachix-cli/bin/cachix push nixos-cepheus "$path"
+          nix store verify --store https://nixos-cepheus.cachix.org --no-contents --sigs-needed 1 "$path"
 
-      - name: Build or restore ESP and root filesystem
+      - name: Kernel and modules
         if: github.event_name != 'pull_request'
-        run: bash ci/cache.sh esp rootfs
+        uses: ./.github/actions/nix-stage
+        with:
+          stage: kernel
+
+      - name: Module closure and initrd
+        if: github.event_name != 'pull_request'
+        uses: ./.github/actions/nix-stage
+        with:
+          stage: initrd
+
+      - name: NixOS system
+        if: github.event_name != 'pull_request'
+        uses: ./.github/actions/nix-stage
+        with:
+          stage: system
+
+      - name: Build ESP and root filesystem for artifacts only
+        if: github.event_name != 'pull_request'
+        run: bash ci/cache.sh build images
 
       - name: Collect artifacts
         if: github.event_name != 'pull_request'

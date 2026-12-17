@@ -1,0 +1,38 @@
+name: Cache a completed Nix build stage
+description: Restore exact store outputs or save them before starting the next stage
+inputs:
+  stage:
+    description: Named group of Nix outputs from ci/plan.nix
+    required: true
+runs:
+  using: composite
+  steps:
+    - id: plan
+      shell: bash
+      env:
+        STAGE: ${{ inputs.stage }}
+      run: bash ci/cache.sh key "$STAGE" >> "$GITHUB_OUTPUT"
+    - id: restore
+      uses: actions/cache/restore@v4
+      with:
+        key: ${{ steps.plan.outputs.key }}
+        path: ${{ runner.temp }}/cepheus-${{ inputs.stage }}.export
+    - shell: bash
+      env:
+        STAGE: ${{ inputs.stage }}
+        HIT: ${{ steps.restore.outputs.cache-hit }}
+      run: |
+        if [[ $HIT == true ]]; then
+          bash ci/cache.sh restore "$STAGE"
+        else
+          bash ci/cache.sh build "$STAGE"
+        fi
+    - if: steps.restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        key: ${{ steps.plan.outputs.key }}
+        path: ${{ runner.temp }}/cepheus-${{ inputs.stage }}.export
+    - shell: bash
+      env:
+        STAGE: ${{ inputs.stage }}
+      run: rm -f "$RUNNER_TEMP/cepheus-$STAGE.export"
