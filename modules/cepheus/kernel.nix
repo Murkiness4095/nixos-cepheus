@@ -43,6 +43,12 @@ let
     modDirVersion = kernelVersion + localVersion;
     src = cepheusLinux;
     inherit configfile;
+    kernelPatches = [
+      {
+        name = "fts-enable-irq";
+        patch = ./fts-enable-irq.patch;
+      }
+    ];
     # Let linuxManualConfig parse the store path. The flake source is already available.
     allowImportFromDerivation = true;
     features = {

@@ -1,0 +1,11 @@
+--- a/drivers/input/touchscreen/fts521/fts.c
++++ b/drivers/input/touchscreen/fts521/fts.c
+@@ -2421,7 +2421,7 @@ static int fts_init_sensing(struct fts_ts_info *info)
+ 	error |= fts_interrupt_install(info); /* register event handler */
+ 	error |= fts_mode_handler(info, 0); /* enable the features and
+ 						 * sensing */
+-	/* error |= fts_enableInterrupt(); */ /* enable the interrupt */
++	error |= fts_enableInterrupt(); /* enable the interrupt */
+ 	error |= fts_resetDisableIrqCount();
+ 
+ 	if (error < OK)
