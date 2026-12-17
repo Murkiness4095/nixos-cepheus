@@ -6,6 +6,11 @@
 
 将 `cepheus.username` 改成已有账号，先用 `passwd` 确认设置了自己的密码。样板不设置初始密码，关闭自动登录，sudo 需要密码。默认根分区为 `mindowswin`，ESP 为 `mindowsesp`，自定义分区需同步设置 `cepheus.rootPartition` 和 `cepheus.espPartition`。
 
+> [!WARNING]
+> 米 9 测试机依赖手工修正的 UFS 设备树。运行 `nixos-rebuild boot` 前请阅读[启动差异与回退](../../docs/boot.md)，保留已验证的 ESP 和旧世代。重启前确认新启动项使用修正后的设备树。
+
+[配置 Denial、Cachix 和 tmpfs](../../docs/configuration.md)
+
 ```sh
 findmnt --mountpoint /boot/efi
 nix flake lock

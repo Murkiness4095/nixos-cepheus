@@ -1,32 +1,14 @@
-# 小米 9（cepheus）移植进度与待办
+# 小米 9 真机验证记录
 
-记录于 2026-12-17，按维护电脑时间。真机基于 `771f7ab` 和本次新增的 tmpfs 模块、样板。当前先验收 TTY，Denial 尚未上机。
+[返回首页](../README.md) · [启动与恢复](boot.md) · [设备配置](configuration.md)
 
-![米 9 的 tmpfs 根目录与 ext4 存储，实机 TTY 截图横向裁切](cepheus-tmpfs-landscape.png)
+2026-12-17，按维护电脑时间记录。测试机的 RTC 时间异常。系统基于 [TTY 构建 49858754080](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/49858754080) 和实机 UFS 修正，随后加入 [tmpfs 配置](../examples/tmpfs-root.nix)。[Denial 构建 49863924441](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/49863924441) 成功，以下硬件结果均来自 TTY。
 
-## 暂停时的设备状态
+## 启动与存储
 
-米 9 已从 NixOS 执行 `sudo reboot recovery`，ADB 确认停在 OrangeFox R12.1_0。以下记录描述重启前的 NixOS 环境。
-
-- [TTY 构建 49858754080](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/49858754080) 和 [Denial 构建 49863924441](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/49863924441) 均成功。真机运行 NixOS 27.05、Linux 7.0.0-sm8150，TTY 自动登录，USB SSH 可用。
-- 通过 Fastboot 临时启动 Mu UEFI，保留原 boot 和 OrangeFox。普通重启不保证自动回到 NixOS。**当前 ESP 使用修正过的设备树，不能直接用 CI 镜像覆盖。**
-- ESP 为 `mindowsesp`（本机 `/dev/sda31`，512 MiB），挂载在 `/boot/efi`。本机按 4096 字节逻辑扇区重封装了原 512 字节扇区的 FAT32 镜像。
-- 第 2 代系统用 [tmpfs 样板](../examples/tmpfs-root.nix) 在手机上构建，启动项 `cepheus-tmpfs.conf` 使用 `initrd-tmpfs`。第 1 代 `cepheus-ufs.conf` 使用原始 initrd 和 ext4 根，保留作回退。两个启动项共用 `EFI/nixos/Image` 和 `EFI/nixos/ufs-test.dtb`。手工启动项引用固定系统路径，清理旧世代前先检查引用。
-- `mindowswin`（本机 `/dev/sda32`）首启自动扩容至 108.88 GiB。现挂到 `/sysroot-storage`，绑定 `/nix`、`/etc`、`/home`、`/var/lib`。`/` 上限为内存的 25%，截图时用了 16.02 MiB。两次启动验证根目录测试文件消失、家目录文件保留，机器 ID 和 SSH 主机密钥校验一致。`/root` 和 `/var/log` 下的新内容重启会丢失，先导出日志。
-- 防火墙只在 `/run` 临时修复，当前 IPv4 和 IPv6 INPUT 均跳转到 `nixos-fw`。**重启后必须复查防火墙**。测试账号仍有免密 sudo，修复前仅使用可信 USB 连接。
-
-## 恢复工作
-
-先用 `adb devices -l` 确认设备状态。若仍在橙狐，先进入下方维护目录执行 `bash return.sh`，等 TTY 启动后再检查网络和挂载。下列命令在原维护电脑运行，脚本和日志位于本机，未随仓库分发。
-
-```sh
-cd /mnt/data/cepheus-install
-ip route get 172.16.42.1  # 确认直连 USB，源地址为 172.16.42.x
-bash phone 'systemctl --failed; findmnt -M /; findmnt -M /sysroot-storage; findmnt -M /boot/efi'
-bash phone 'sudo iptables -S INPUT; sudo ip6tables -S INPUT; sudo cat /boot/efi/loader/loader.conf'
-```
-
-已实测在手机执行 `sudo reboot bootloader` 可进入 Fastboot，`sudo reboot recovery` 可进入 OrangeFox R12.1_0。从这两种模式返回时，在维护目录运行 `bash return.sh`。脚本检查设备、校验 UEFI 镜像，临时引导并等待 SSH。若 tmpfs 启动失败，在 systemd-boot 菜单选 `NixOS cepheus (UFS fix)`。不要选 UEFI 自带设备树，实测曾白屏并出现竖线。旧测试脚本可能改写默认启动项。
+- 使用 Project Aloha 2412.74 的 Mu UEFI，系统为 NixOS 27.05、Linux 7.0.0-sm8150。持久写入 `boot` 后，Fastboot 重启和 NixOS 普通重启均进入 TTY。[分区、设备树和引导校验记录](boot.md)列出了与原始 CI 镜像的差异。
+- 第 1 代使用 ext4，首启扩容至 108.88 GiB。第 2 代使用 tmpfs，原分区挂载到 `/sysroot-storage`。重启前在 `/` 和用户家目录写入测试文件，重启后仅家目录文件保留，机器 ID 和 SSH 主机公钥校验通过。
+- [实机截图](cepheus-tmpfs-landscape.png)显示 tmpfs 上限 1.79 GiB，当时占用 16.02 MiB。`/nix`、`/etc`、`/var/lib` 和 `/home` 均由 ext4 提供。
 
 ## 真机验证范围
 
@@ -42,13 +24,32 @@ bash phone 'sudo iptables -S INPUT; sudo ip6tables -S INPUT; sudo cat /boot/efi/
 | Wi-Fi | 普通用户有 NetworkManager 管理权限。`ath10k_snoc` 已绑定，无 WLAN 接口，modem 离线。 |
 | 音频、传感器 | ADSP 运行中，ALSA 无声卡，日志报 `MultiMedia1: error getting cpu dai name`。无视频节点，IIO 仅见 PMIC ADC。 |
 
-## 后续顺序
+## 通过 USB 复查
 
-1. [ ] **让 CI 镜像能复现当前启动。** 将实测 UFS 修正纳入内核设备树，L10A 最低电压 2950000 µV，L9A 常开，保留原显示配置。解决 ESP 扇区适配，检查生成的启动项，分别回归 ext4 和 tmpfs。保留当前可用 ESP 作为回退。
+测试镜像进入用户空间后启动 USB NCM 和 DHCP。电脑应从手机取得 `172.16.42.0/24` 内的地址。运行 `ip route get 172.16.42.1` 确认流量走 USB 网卡，再用 `ssh cepheus@172.16.42.1` 连接。默认测试密码为 `cepheus`，TTY 自动登录，sudo 免密。请只接入可信设备并及时更换密码。
+
+在手机执行以下只读检查。USB SSH 无法覆盖内核和 initrd 早期故障。
+
+```sh
+systemctl --failed
+findmnt -M /
+findmnt -M /boot/efi
+lsblk -o NAME,PARTLABEL,SIZE,LOG-SEC,FSTYPE
+readlink -f /nix/var/nix/profiles/system
+sudo iptables -S INPUT
+sudo ip6tables -S INPUT
+nmcli device
+cat /proc/asound/cards
+sudo journalctl -b -k | grep -Ei 'firmware|adreno|msm|fts|adsp|ath10k|bluetooth|timeout'
+```
+
+**防火墙仍有已知故障。** 配置希望只在 `usb0` 放行 SSH，但原始 `firewall.service` 会因缺少 `pkttype` 支持失败。测试时仅在 `/run` 临时绕过失败规则，确认 IPv4、IPv6 的 INPUT 链均跳转到 `nixos-fw`。重启后临时修复消失，需要重新检查。
+
+## 后续验收顺序
+
+1. [ ] **让 CI 镜像能复现当前启动。** 将实测 UFS 修正纳入内核设备树，L10A 最低电压 2950000 µV，L9A 常开，保留原显示配置。解决 ESP 扇区适配，检查生成的启动项，分别回归 ext4 和 tmpfs。保留当前可用 ESP 作为回退。复测拔线冷启动与进入橙狐。
 2. [ ] **持久修复防火墙。** 核对 `CONFIG_NETFILTER_XT_MATCH_PKTTYPE` 和 iptables 规则。当前仅临时绕过失败的 `pkttype` 匹配。重启后确认防火墙自行启动、双栈规则生效、SSH 仅放行 `usb0`。
 3. [ ] **排查触控和休眠。** 比对 FTS IRQ 触发、电平与事件清空逻辑，记录空闲中断和唤醒源。修复挂起顺序、RTC 时间，再重复验证休眠、触控、USB 恢复和待机耗电。
 4. [ ] **恢复无线和音频。** 核对匹配本机的 modem、wlanmdsp 固件及 rmtfs、pd-mapper、tqftpserv 依赖，验证普通用户扫描、联网和重连。核实蓝牙固件版本后测配对。先修复声卡注册，再测扬声器、麦克风和蓝牙音频。
 5. [ ] **补齐外设测试。** 姿态传感器、相机、指纹、蜂窝、定位、OTG、快充、无线充电及续航均待验证。
-6. [ ] **TTY 回归后再测 Denial。** 验证 Mobile 会话、触控坐标与手势、硬件合成、锁屏及唤醒。双系统与永久引导暂缓。
-
-本机证据保存在 `/mnt/data/cepheus-install/`，包括 `kernel.dts`、`ufs-test.dts`、`tty-suspend.log`、`gpu-result.log`、`tmpfs-first.log` 和 `tmpfs-second.log`。原 GPT、boot、recovery 备份位于 `/mnt/data/cepheus-backup-Q6oZUdYg/`。
+6. [ ] **TTY 回归后再测 Denial。** 验证 Mobile 会话、触控坐标与手势、硬件合成、锁屏及唤醒。双系统暂缓。
