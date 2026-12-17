@@ -23,7 +23,7 @@ let
         else
           !(builtins.hasAttr path fs);
     in
-    assert disk.fsType == "ext4" && disk.autoResize;
+    assert disk.fsType == "ext4";
     assert disk.device == "/dev/disk/by-partlabel/${cfg.cepheus.rootPartition}";
     assert (fs ? ${storage}) == enabled;
     assert
@@ -34,9 +34,9 @@ let
         && builtins.elem "size=${settings.size or "25%"}" fs."/".options
       );
     assert bound "/nix" true;
-    assert bound "/home" (settings.persistHome or true);
-    assert bound "/etc" (settings.persistSystem or true);
-    assert bound "/var/lib" (settings.persistSystem or true);
+    assert bound "/persist" true;
+    assert bound "/boot" true;
+    assert bound "/home" (settings.persistHome or false);
     assert service.unitConfig.ConditionPathExists == manifest;
     assert lib.hasInfix "--load-db < ${manifest}" service.script;
     assert lib.hasInfix "rm ${manifest}" service.script;
@@ -45,18 +45,7 @@ in
 builtins.all check [
   { }
   { enable = true; }
-  {
-    enable = true;
-    persistHome = false;
-  }
-  {
-    enable = true;
-    persistSystem = false;
-  }
-  {
-    enable = true;
-    persistSystem = false;
-    persistHome = false;
-    size = "1G";
-  }
+  { enable = true; persistHome = false; }
+  { enable = true; persistHome = true; }
+  { enable = true; size = "1G"; }
 ]

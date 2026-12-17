@@ -15,7 +15,6 @@ in
   cepheus.rootfs.tmpfsRoot = {
     enable = true;
     size = "25%";
-    persistSystem = false;
     persistHome = false;
   };
 

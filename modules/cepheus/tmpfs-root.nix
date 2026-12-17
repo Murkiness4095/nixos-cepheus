@@ -5,35 +5,25 @@ let
   disk = {
     device = "/dev/disk/by-partlabel/${config.cepheus.rootPartition}";
     fsType = "ext4";
-    autoResize = true;
   };
-  # Keep account databases together so passwd can replace files atomically.
-  persistent = [
-    "/nix"
-  ]
-  ++ lib.optionals cfg.persistSystem [
-    "/etc"
-    "/var/lib"
-  ]
-  ++ lib.optional cfg.persistHome "/home";
 in
 {
   options.cepheus.rootfs.tmpfsRoot = {
-    enable = lib.mkEnableOption "a volatile root backed by the cepheus ext4 partition";
-    size = lib.mkOption {
-      type = lib.types.strMatching "[1-9][0-9]*[kKmMgG%]?";
-      default = "25%";
-      description = "Maximum tmpfs size, allocated on demand.";
-    };
-    persistSystem = lib.mkOption {
-      type = lib.types.bool;
-      default = true;
-      description = "Bind /etc and /var/lib from ext4. Disable when managing system state separately.";
-    };
+    enable = lib.mkEnableOption "an opt-in tmpfs root backed by the existing ext4 partition";
     persistHome = lib.mkOption {
       type = lib.types.bool;
-      default = true;
-      description = "Bind the existing /home from ext4 instead of using a volatile home.";
+      default = false;
+      description = ''
+        Bind the entire existing /home from ext4. Disabled for selective
+        persistence: /home then lives on the tmpfs root, and the caller
+        chooses individual user directories through preservation or similar.
+        Set true to retain the behavior of the initial tmpfs implementation.
+      '';
+    };
+    size = lib.mkOption {
+      type = lib.types.str;
+      default = "25%";
+      description = "Maximum tmpfs root size; memory is allocated on demand.";
     };
   };
 
@@ -45,20 +35,32 @@ in
         "/" = {
           device = "none";
           fsType = "tmpfs";
+          autoResize = false;
           options = [
-            "mode=755"
             "size=${cfg.size}"
+            "mode=755"
           ];
         };
         ${storage} = disk // {
           neededForBoot = true;
+          options = [ "noatime" ];
         };
       }
-      // lib.genAttrs persistent (path: {
-        device = "${storage}${path}";
-        fsType = "none";
-        options = [ "bind" ];
-        neededForBoot = true;
-        depends = [ storage ];
-      });
+      //
+        lib.genAttrs
+          (
+            [
+              "/nix"
+              "/persist"
+              "/boot"
+            ]
+            ++ lib.optional cfg.persistHome "/home"
+          )
+          (mount: {
+            device = "${storage}${mount}";
+            fsType = "none";
+            options = [ "bind" ];
+            neededForBoot = true;
+            depends = [ storage ];
+          });
 }

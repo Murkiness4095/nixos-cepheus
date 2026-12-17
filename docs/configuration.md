@@ -83,9 +83,9 @@ nix store verify --store https://nixos-cepheus.cachix.org \
 | 挂载点 | 重启后的行为 |
 | --- | --- |
 | `/sysroot-storage` | 原 ext4 根分区，沿用 `cepheus.rootPartition`。 |
-| `/nix` | 始终绑定原目录，保留 Nix store 和系统世代。 |
-| `/etc`、`/var/lib` | 默认绑定原目录。`persistSystem = false;` 时由用户配置决定保留哪些路径。 |
-| `/home` | 默认绑定原目录。`cepheus.rootfs.tmpfsRoot.persistHome = false;` 时，新文件随重启清空，原文件仍在 `/sysroot-storage/home`。 |
+| `/nix`、`/persist`、`/boot` | 始终绑定原目录，保留 Nix store、系统世代、SSH 主机密钥和启动数据。 |
+| `/home` | 默认随重启清空（原文件仍在 `/sysroot-storage/home`）。`cepheus.rootfs.tmpfsRoot.persistHome = true;` 时整目录绑定。 |
+| `/etc`、`/var/lib` | 不再自动绑定，由 preservation 等模块按路径保留。 |
 | `/boot/efi` | 独立 ESP，继续持久化。 |
 | `/root`、`/var/log` 等未绑定目录 | 本次启动写入的内容随重启清空。排障前先导出日志。 |
 
@@ -125,7 +125,6 @@ sudo bash -c '
 ```nix
 cepheus.rootfs.tmpfsRoot = {
   enable = true;
-  persistSystem = false;
   persistHome = false;
 };
 ```
