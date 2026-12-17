@@ -4,7 +4,7 @@
 
 ## 选择样板
 
-已安装 TTY 的设备可以复制 [minimal](../examples/minimal/) 或 [flake-parts](../examples/flake-parts/)。两份样板都从 `nixosConfigurations.cepheus` 扩展，继承内核、设备树、固件和 USB 网络。目标是 `.#cepheus`。先把 `cepheus.username` 改为已有账号并用 `passwd` 设置密码。样板关闭自动登录和免密 sudo。
+已安装 TTY 的设备可以复制 [minimal](../examples/minimal/) 或 [flake-parts](../examples/flake-parts/)。两份样板都从 `nixosConfigurations.cepheus` 扩展，继承内核、设备树、固件和 USB 网络。[内核版本](build.md#内核维护与升级)随 `nixos-cepheus` 输入固定，个人配置无需另外声明 `cepheus-linux`。目标是 `.#cepheus`。先把 `cepheus.username` 改为已有账号并用 `passwd` 设置密码。样板关闭自动登录和免密 sudo。
 
 自行组合系统时可直接导入 `nixosModules.cepheus`。该硬件模块不创建测试账号，`cepheus.usbNetwork.enable` 和 `cepheus.audio.enable` 默认关闭。仓库的 TTY 和 Denial 镜像均打开 USB 调试，只有 Denial 镜像启用实验性音频配置。
 

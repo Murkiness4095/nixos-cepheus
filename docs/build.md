@@ -29,7 +29,7 @@ gh workflow run ci.yml --ref main -f variant=denial
 
 失败后可以重跑同一提交的失败任务。未完成、保存失败或已被淘汰的阶段仍需重建，最终镜像每次重新打包。工作流变更后请从新提交启动，重跑旧提交仍会执行原上传规则。
 
-## 本地检查与升级
+## 本地检查
 
 ```sh
 nix flake check --no-build --all-systems
@@ -39,4 +39,23 @@ bash ci/test-cache.sh  # 需要 jq 和启用 nix-command 的 Nix
 
 ESP 检查使用临时 FAT 文件系统和占位文件，只验证打包布局。缓存测试将样本导出并导入独立的本地 Nix store。两项都不要求连接手机。
 
-内核补丁和 `cepheus/cepheus.config` 在 [cepheus-linux](https://github.com/Murkiness4095/cepheus-linux) 中维护。升级内核时，先修改 [flake.nix](../flake.nix) 固定的源码提交，再执行 `nix flake update cepheus-linux`。版本号来自源码 Makefile 和 `CONFIG_LOCALVERSION`。核对[固件路径补丁](https://github.com/Murkiness4095/cepheus-linux/commit/fa646601d7a8100dc58624af01d33096b5e1c077)、[早期固件列表](../packages/firmware-cepheus.nix) 和 `ci/plan.nix` 的驱动映射。保留可回退的启动项，再按[实机检查表](port-status.md) 验证。
+## 内核维护与升级
+
+[Murkiness4095/cepheus-linux](https://github.com/Murkiness4095/cepheus-linux) 从 [qianxiao1234/cepheus-linux 的 c64a93a](https://github.com/qianxiao1234/cepheus-linux/tree/c64a93adf665b1e66d33e7cca5dd458c563c9487) 分出。当前 [flake.nix](../flake.nix) 固定到 [f3ef4c6](https://github.com/Murkiness4095/cepheus-linux/tree/f3ef4c677ab8aefbafb350e3f5dffbd530459037)。向内核仓库推送提交不会自动改变镜像使用的源码。
+
+| 修改内容 | 维护位置 |
+| --- | --- |
+| UFS 供电、触控引脚、GPU 和 ADSP 固件路径 | [米 9 设备树](https://github.com/Murkiness4095/cepheus-linux/blob/f3ef4c677ab8aefbafb350e3f5dffbd530459037/arch/arm64/boot/dts/qcom/sm8150-xiaomi-cepheus.dts) |
+| 触点释放、服务域注册 | [FTS521](https://github.com/Murkiness4095/cepheus-linux/blob/f3ef4c677ab8aefbafb350e3f5dffbd530459037/drivers/input/touchscreen/fts521/fts.c)、[Qualcomm PD Mapper](https://github.com/Murkiness4095/cepheus-linux/blob/f3ef4c677ab8aefbafb350e3f5dffbd530459037/drivers/soc/qcom/qcom_pd_mapper.c) |
+| 内核选项、模块和版本后缀 | [cepheus.config](https://github.com/Murkiness4095/cepheus-linux/blob/f3ef4c677ab8aefbafb350e3f5dffbd530459037/cepheus/cepheus.config) |
+| 版本推导、内核构建、initrd 固件 | [kernel.nix](../modules/cepheus/kernel.nix)、[firmware-cepheus.nix](../packages/firmware-cepheus.nix) |
+
+升级时先在内核仓库提交并推送修改。将 `flake.nix` 中 `cepheus-linux.url` 的归档地址改为新提交的完整 SHA，然后在本仓库执行以下命令。
+
+```sh
+nix flake update cepheus-linux
+git diff -- flake.nix flake.lock
+nix flake check --no-build --all-systems
+```
+
+版本号取自内核 `Makefile`，模块目录名还包含 `CONFIG_LOCALVERSION`。修改设备树中的固件名称时，同步检查 initrd 的文件列表。修改内核选项时，核对 [CI 驱动检查](../ci/plan.nix)。升级前保留可回退的启动项，再按[实机检查表](port-status.md)验证。

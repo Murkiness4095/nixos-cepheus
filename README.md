@@ -45,9 +45,9 @@ nixConfig = {
 
 ## 硬件组件来源
 
-| 组件 | 上游与版本 | 本仓库的工作 |
+| 组件 | 源码与版本 | 集成方式 |
 | --- | --- | --- |
-| Linux 内核、配置和设备树 | [qianxiao1234/cepheus-linux](https://github.com/qianxiao1234/cepheus-linux) 的 [维护分支 · f3ef4c6](https://github.com/Murkiness4095/cepheus-linux/tree/f3ef4c677ab8aefbafb350e3f5dffbd530459037) | 在 fork 中维护固件路径、UFS 供电、FTS521 触控、PD Mapper 和内核配置。[NixOS 模块](modules/cepheus/kernel.nix) 从同一份源码读取版本和 `cepheus/cepheus.config`。 |
+| Linux 内核、配置和设备树 | [Murkiness4095/cepheus-linux · f3ef4c6](https://github.com/Murkiness4095/cepheus-linux/tree/f3ef4c677ab8aefbafb350e3f5dffbd530459037)，基于 [qianxiao1234/cepheus-linux · c64a93a](https://github.com/qianxiao1234/cepheus-linux/tree/c64a93adf665b1e66d33e7cca5dd458c563c9487) | 在 fork 中维护固件路径、UFS 供电、FTS521 触控、PD Mapper 和内核配置。[NixOS 模块](modules/cepheus/kernel.nix) 直接读取内核版本和配置。详见[内核维护与升级](docs/build.md#内核维护与升级)。 |
 | Mu UEFI | [Project Aloha · 2412.74](https://github.com/Project-Aloha/mu_aloha_platforms/releases/tag/2412.74) | 实机使用 `uefi-images-hana-sm8150.zip` 中的 `xiaomi-cepheus_NOSB.img`。UEFI 需单独取得，`esp.img` 不含它。 |
 | 设备固件、ALSA UCM2 | [qaz6750/linux-xiaomi-cepheus-uefi · 5eb6480](https://github.com/qaz6750/linux-xiaomi-cepheus-uefi/tree/5eb6480bd2a654e43b2d493aae0dbea2ca0b954e) | 从该米 9 Ubuntu 移植的固件目录[选取文件](packages/firmware-cepheus.nix)，合并 [UCM2 配置](packages/alsa-ucm-cepheus.nix)。`cepheus-support` 通过 fork 固定同一提交。 |
 
