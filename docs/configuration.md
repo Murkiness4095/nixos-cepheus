@@ -9,7 +9,7 @@
 自行组合系统时可直接导入 `nixosModules.cepheus`。该硬件模块不创建测试账号，`cepheus.usbNetwork.enable` 和 `cepheus.audio.enable` 默认关闭。仓库的 TTY 和 Denial 镜像均打开 USB 调试，只有 Denial 镜像启用实验性音频配置。
 
 > [!IMPORTANT]
-> 测试机的 UFS 设备树修正和启动项仍是手工配置。先执行 `sudo nixos-rebuild build --flake .#cepheus`，确认 `/boot/efi` 已挂载，并保留可用的启动项、内核、设备树、initrd 和系统世代。写入新启动项后，用 `sudo bootctl --esp-path=/boot/efi list` 检查实际引用的文件再重启。标准 rebuild 生成的启动项尚未在这台手机上完成回归。
+> 测试机已用 CI 提供的内核和设备树启动，测试启动项仍为手工配置。先执行 `sudo nixos-rebuild build --flake .#cepheus`，确认 `/boot/efi` 已挂载，并保留可用的启动项、内核、设备树、initrd 和系统世代。写入新启动项后，用 `sudo bootctl --esp-path=/boot/efi list` 检查实际引用的文件再重启。标准 rebuild 生成的启动项尚未在这台手机上完成回归。
 
 ## Denial Mobile
 

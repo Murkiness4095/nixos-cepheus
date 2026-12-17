@@ -1,0 +1,4 @@
+--- a/drivers/soc/qcom/qcom_pd_mapper.c
++++ b/drivers/soc/qcom/qcom_pd_mapper.c
+@@ -358 +357,0 @@
+-		"tms/servreg",

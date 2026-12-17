@@ -10,6 +10,16 @@
 - 第 1 代使用 ext4，首启扩容至 108.88 GiB。第 2 代使用 tmpfs，原分区挂载到 `/sysroot-storage`。重启前在 `/` 和用户家目录写入测试文件，重启后仅家目录文件保留，机器 ID 和 SSH 主机公钥校验通过。
 - [实机截图](cepheus-tmpfs-landscape.png)显示 tmpfs 上限 1.79 GiB，当时占用 16.02 MiB。`/nix`、`/etc`、`/var/lib` 和 `/home` 均由 ext4 提供。
 
+## TTY 增量回归
+
+[构建 49978953224](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/49978953224)（`f74b5c3`）的压缩包和三份产物均通过 SHA-256 校验。ESP 离线检查确认 FAT32 逻辑扇区和簇均为 4096 字节，只有 `nixos.conf`。测试机沿用原 ESP 和数据分区，导入该构建的内核及模块，在手机上重新生成 tmpfs initrd。使用构建中的 `cepheus.dtb` 启动后，`/sysroot-storage` 挂载自 `/dev/sda32`，USB SSH 恢复。重启后根目录标记消失，家目录标记仍在，机器 ID 和 SSH 主机公钥未变。
+
+### FTS521 触控
+
+同一内核下，原设备树使用 `active` 和 `suspend`，驱动查找 `default` 和 `sleep` 失败。GPIO122 下拉，4 秒内中断从 35,025 增至 42,644。仅[修正状态名称](../modules/cepheus/fts-pinctrl.patch)后，GPIO122 上拉，空闲时为高电平。滑动测试记录到 25 次触点建立、25 次释放和 1,178 条坐标事件。松手后连续 90 秒中断计数停在 332，唤醒源不再持续活跃。
+
+这次测试中所有多点触控槽均已释放，但 `EVIOCGKEY` 仍显示 `BTN_TOUCH` 按下。[驱动补丁](../modules/cepheus/fts-release.patch)按实际接触的触点集合更新按键状态，待新内核实测。
+
 ## 真机验证范围
 
 | 功能 | 结果与限制 |
@@ -18,11 +28,15 @@
 | 显示、按键 | DSI 1080×2340，背光可调，音量加减有事件。 |
 | GPU | 普通用户以 Mesa 26.3.2 离屏运行 OpenGL ES 3.2，渲染器 FD640，三色读回和三角形像素校验通过。测试依赖单独导入，未验证桌面合成。 |
 | USB 网络 | NCM、DHCP、SSH 多次重连通过，测试期间收发错误计数为零。 |
-| 触控 | 有多指事件。唤醒后记录到 24 次按下和 660 条坐标事件。空闲仍约 1900 IRQ/s，`1-0049` 唤醒源持续活跃。 |
+| 触控 | 有多指事件。唤醒后记录到 24 次按下和 660 条坐标事件。引脚修正后的结果见上文。 |
 | 休眠、时钟 | RTC1 闹钟唤醒 s2idle 成功一次，SSH 恢复。存在 GENI I²C、GPI 超时和无线充电驱动挂起期间访问异常。RTC0 读取失败，RTC1 年份为 1972。 |
 | 电源、蓝牙 | USB 充电期间电量上升，部分电池节点读取失败。蓝牙可上电，扫描发现 4 台设备，已关回。仍报缺 `qca/crbtfw01.tlv`。 |
 | Wi-Fi | 普通用户有 NetworkManager 管理权限。`ath10k_snoc` 已绑定，无 WLAN 接口，modem 离线。 |
 | 音频、传感器 | ADSP 运行中，ALSA 无声卡，日志报 `MultiMedia1: error getting cpu dai name`。无视频节点，IIO 仅见 PMIC ADC。 |
+
+### 音频服务注册
+
+`f74b5c3` 上 ADSP 在运行，`apr_audio_svc` 已绑定 `qcom,apr`，但 `/sys/bus/aprbus/devices` 为空。`qcom_pd_mapper` 探测返回 `-16`。固定内核中的 `qcom_pdm_add_domain` 已为所有域注册 `tms/servreg`，WLAN 域又显式注册了一次，命中重复检查并返回 `-EBUSY`。[补丁](../modules/cepheus/pd-mapper.patch)删除重复项，保留 SM8150 的全部 10 个不同服务与域组合。声卡注册和音频播放仍待实测。
 
 ## 通过 USB 复查
 
@@ -43,13 +57,13 @@ cat /proc/asound/cards
 sudo journalctl -b -k | grep -Ei 'firmware|adreno|msm|fts|adsp|ath10k|bluetooth|timeout'
 ```
 
-**防火墙仍有已知故障。** 配置希望只在 `usb0` 放行 SSH，但原始 `firewall.service` 会因缺少 `pkttype` 支持失败。测试时仅在 `/run` 临时绕过失败规则，确认 IPv4、IPv6 的 INPUT 链均跳转到 `nixos-fw`。重启后临时修复消失，需要重新检查。
+`f74b5c3` 的 `xt_pkttype` 已在两次启动中自动加载。`firewall.service` 无临时覆盖，IPv4 和 IPv6 的 INPUT 链均进入 `nixos-fw`，两套规则均只对 `usb0` 放行入站 TCP 22。旧内核缺少该模块。
 
 ## 后续验收顺序
 
-1. [ ] **让 CI 镜像能复现当前启动。** UFS 供电修正、4096 字节扇区和单一内核 DTB 启动项已写入构建。待核对新产物，分别回归 ext4 和 tmpfs。保留当前可用 ESP 作为回退。复测拔线冷启动与进入橙狐。
-2. [ ] **持久修复防火墙。** 构建配置已启用 `CONFIG_NETFILTER_XT_MATCH_PKTTYPE=m`，待在新内核验证模块加载和 iptables 规则。当前仅临时绕过失败的 `pkttype` 匹配。重启后确认防火墙自行启动、双栈规则生效、SSH 仅放行 `usb0`。
-3. [ ] **排查触控和休眠。** 比对 FTS IRQ 触发、电平与事件清空逻辑，记录空闲中断和唤醒源。修复挂起顺序、RTC 时间，再重复验证休眠、触控、USB 恢复和待机耗电。
+1. [ ] **验证整套镜像。** 保留现有 ESP 和系统世代，单独验证新 ESP、ext4 首启、拔线冷启动和进入橙狐。
+2. [x] **验证双栈防火墙自动启动。** 已核对模块、规则与 USB SSH。
+3. [ ] **复测触控和休眠。** 核对最后一个触点离开后的 `BTN_TOUCH` 状态，复测挂起、唤醒、触控、USB 恢复及待机耗电。
 4. [ ] **恢复无线和音频。** 核对匹配本机的 modem、wlanmdsp 固件及 rmtfs、pd-mapper、tqftpserv 依赖，验证普通用户扫描、联网和重连。核实蓝牙固件版本后测配对。先修复声卡注册，再测扬声器、麦克风和蓝牙音频。
 5. [ ] **补齐外设测试。** 姿态传感器、相机、指纹、蜂窝、定位、OTG、快充、无线充电及续航均待验证。
 6. [ ] **TTY 回归后再测 Denial。** 验证 Mobile 会话、触控坐标与手势、硬件合成、锁屏及唤醒。双系统暂缓。

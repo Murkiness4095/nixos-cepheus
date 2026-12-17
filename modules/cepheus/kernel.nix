@@ -95,6 +95,11 @@ let
         name = "cepheus-fts-release";
         patch = ./fts-release.patch;
       }
+      {
+        # qcom_pdm_add_domain already registers tms/servreg for every domain.
+        name = "cepheus-pd-mapper";
+        patch = ./pd-mapper.patch;
+      }
     ];
     configfile = cepheusConfig;
     config = cepheusConfigAttrs;
