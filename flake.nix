@@ -13,8 +13,7 @@
     # Pinned to nixos-unstable@0e38b80e89954d74990f056730ca713b6d95cdd6
     nixpkgs.url = "tarball+https://github.com/NixOS/nixpkgs/archive/0e38b80e89954d74990f056730ca713b6d95cdd6.tar.gz";
     cepheus-linux = {
-      # Pinned to qianxiao1234/cepheus-linux@c64a93adf665b1e66d33e7cca5dd458c563c9487
-      url = "tarball+https://github.com/qianxiao1234/cepheus-linux/archive/c64a93adf665b1e66d33e7cca5dd458c563c9487.tar.gz";
+      url = "tarball+https://github.com/Murkiness4095/cepheus-linux/archive/f3ef4c677ab8aefbafb350e3f5dffbd530459037.tar.gz";
       flake = false;
     };
   };

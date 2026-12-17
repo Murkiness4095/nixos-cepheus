@@ -39,4 +39,4 @@ bash ci/test-cache.sh  # 需要 jq 和启用 nix-command 的 Nix
 
 ESP 检查使用临时 FAT 文件系统和占位文件，只验证打包布局。缓存测试将样本导出并导入独立的本地 Nix store。两项都不要求连接手机。
 
-升级内核时，先修改 [flake.nix](../flake.nix) 固定的源码提交，再执行 `nix flake update cepheus-linux`。版本号来自源码 Makefile 和 `CONFIG_LOCALVERSION`。核对[固件路径补丁](../modules/cepheus/firmware-paths.patch)、[早期固件列表](../packages/firmware-cepheus.nix) 和 `ci/plan.nix` 的驱动映射。保留可回退的启动项，再按[实机检查表](port-status.md) 验证。
+内核补丁和 `cepheus/cepheus.config` 在 [cepheus-linux](https://github.com/Murkiness4095/cepheus-linux) 中维护。升级内核时，先修改 [flake.nix](../flake.nix) 固定的源码提交，再执行 `nix flake update cepheus-linux`。版本号来自源码 Makefile 和 `CONFIG_LOCALVERSION`。核对[固件路径补丁](https://github.com/Murkiness4095/cepheus-linux/commit/fa646601d7a8100dc58624af01d33096b5e1c077)、[早期固件列表](../packages/firmware-cepheus.nix) 和 `ci/plan.nix` 的驱动映射。保留可回退的启动项，再按[实机检查表](port-status.md) 验证。

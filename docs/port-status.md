@@ -16,9 +16,9 @@
 
 ### FTS521 触控
 
-同一内核下，原设备树使用 `active` 和 `suspend`，驱动查找 `default` 和 `sleep` 失败。GPIO122 下拉，4 秒内中断从 35,025 增至 42,644。仅[修正状态名称](../modules/cepheus/fts-pinctrl.patch)后，GPIO122 上拉，空闲时为高电平。滑动测试记录到 25 次触点建立、25 次释放和 1,178 条坐标事件。松手后连续 90 秒中断计数停在 332，唤醒源不再持续活跃。
+同一内核下，原设备树使用 `active` 和 `suspend`，驱动查找 `default` 和 `sleep` 失败。GPIO122 下拉，4 秒内中断从 35,025 增至 42,644。仅[修正状态名称](https://github.com/Murkiness4095/cepheus-linux/commit/25aed098e6bc851e3c4a472a5ed23f282720000b)后，GPIO122 上拉，空闲时为高电平。滑动测试记录到 25 次触点建立、25 次释放和 1,178 条坐标事件。松手后连续 90 秒中断计数停在 332，唤醒源不再持续活跃。
 
-这次测试中所有多点触控槽均已释放，但 `EVIOCGKEY` 仍显示 `BTN_TOUCH` 按下。[驱动补丁](../modules/cepheus/fts-release.patch)按实际接触的触点集合更新按键状态，待新内核实测。
+这次测试中所有多点触控槽均已释放，但 `EVIOCGKEY` 仍显示 `BTN_TOUCH` 按下。[驱动补丁](https://github.com/Murkiness4095/cepheus-linux/commit/d9253a2d215d8885ca239570b6f080d3a442487c)按实际接触的触点集合更新按键状态，待新内核实测。
 
 ## 真机验证范围
 
@@ -36,7 +36,7 @@
 
 ### 音频服务注册
 
-`f74b5c3` 上 ADSP 在运行，`apr_audio_svc` 已绑定 `qcom,apr`，但 `/sys/bus/aprbus/devices` 为空。`qcom_pd_mapper` 探测返回 `-16`。固定内核中的 `qcom_pdm_add_domain` 已为所有域注册 `tms/servreg`，WLAN 域又显式注册了一次，命中重复检查并返回 `-EBUSY`。[补丁](../modules/cepheus/pd-mapper.patch)删除重复项，保留 SM8150 的全部 10 个不同服务与域组合。声卡注册和音频播放仍待实测。
+`f74b5c3` 上 ADSP 在运行，`apr_audio_svc` 已绑定 `qcom,apr`，但 `/sys/bus/aprbus/devices` 为空。`qcom_pd_mapper` 探测返回 `-16`。原内核中的 `qcom_pdm_add_domain` 已为所有域注册 `tms/servreg`，WLAN 域又显式注册了一次，命中重复检查并返回 `-EBUSY`。[补丁](https://github.com/Murkiness4095/cepheus-linux/commit/8748ee91adecfa801c67d8cb46c04597ae55a174)删除重复项，保留 SM8150 的全部 10 个不同服务与域组合。声卡注册和音频播放仍待实测。
 
 ## 通过 USB 复查
 

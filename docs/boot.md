@@ -18,7 +18,7 @@
 ## 从实机修正到镜像构建
 
 1. **ESP 扇区大小。** 首次测试的 CI 镜像的 FAT32 逻辑扇区为 512 字节，测试机 UFS 为 4096 字节。实测采用 4096 字节扇区重新制作 FAT32，并复制同一构建的 EFI 文件。[打包脚本](../modules/cepheus/make-esp.sh) 现按 4096 字节扇区、每簇一扇区生成 FAT32。`esp.img` 只对应 ESP，不能写入 `boot`。
-2. **UFS 供电。** 原设备树出现 `UFS link startup failed` 和 `-EIO`。在内核设备树上将 PM8150 `ldo10` 的 `regulator-min-microvolt` 设为 `2950000`，并给 `ldo9` 加 `regulator-always-on`，保留原显示配置后成功启动。修正文件为 `EFI/nixos/ufs-test.dtb`，SHA-256 为 `a939320b1c88a09133b666ce8d7e391375031549f35474fccbee0e6876e849e6`。[内核补丁](../modules/cepheus/ufs-power.patch) 现直接修改设备树源码。将编译结果和测试机 DTB 反编译并排序后，节点与属性一致。
+2. **UFS 供电。** 原设备树出现 `UFS link startup failed` 和 `-EIO`。在内核设备树上将 PM8150 `ldo10` 的 `regulator-min-microvolt` 设为 `2950000`，并给 `ldo9` 加 `regulator-always-on`，保留原显示配置后成功启动。修正文件为 `EFI/nixos/ufs-test.dtb`，SHA-256 为 `a939320b1c88a09133b666ce8d7e391375031549f35474fccbee0e6876e849e6`。[内核补丁](https://github.com/Murkiness4095/cepheus-linux/commit/87beaa9c9501b35221d3f1b46667f865662effe1) 现直接修改设备树源码。`f74b5c3` 的设备树与最初手工修正的 DTB 反编译排序后节点与属性一致。后续版本另有触控引脚修正。
 3. **菜单。** 测试机手工保留 `cepheus-ufs.conf`（ext4，原 initrd）与 `cepheus-tmpfs.conf`（tmpfs，独立 initrd）。两项都加载上述设备树。新 ESP 只生成加载内核设备树的 `nixos.conf`。**测试机选择 `UEFI DTB` 曾出现白屏竖线。**
 
 在新镜像完成真机回归前，保留能启动的 ESP 和对应系统世代。镜像写入会覆盖整个目标分区。请勿直接用新 CI 镜像替换现有系统。
