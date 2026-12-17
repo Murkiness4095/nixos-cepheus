@@ -28,11 +28,11 @@ modules = [
 
 使用 [flake-parts 样板](../examples/flake-parts/modules/cepheus.nix) 时，在 `extendModules` 的 `modules` 中保留 `self.nixosModules.node-cepheus`，再加入 `inputs.nixos-cepheus.nixosModules.denial` 和上面两个选项所在的属性集。
 
-[设备模块](../modules/denial.nix) 选择 ARM64 对应的 Denial 包，设置 `DENIAL_SHELL_PROFILE=mobile`，并启用项目缓存。`hardware.graphics.enable` 提供图形驱动运行环境。已有登录管理器的用户可保留原配置。需要自动进入锁屏会话时，参考[镜像的 greetd 配置](../hosts/cepheus/denial.nix)，并核对登录用户名。尚未实测米 9 的 Denial 会话。
+[设备模块](../modules/denial.nix) 选择 ARM64 对应的 Denial 包，设置 `DENIAL_SHELL_PROFILE=mobile`，不修改 Nix 缓存或信任设置。`hardware.graphics.enable` 提供图形驱动运行环境。已有登录管理器的用户可保留原配置。需要自动进入锁屏会话时，参考[镜像的 greetd 配置](../hosts/cepheus/denial.nix)，并核对登录用户名。尚未实测米 9 的 Denial 会话。
 
 ## 核对缓存命中
 
-首次构建可用[首页的 flake 配置](../README.md#denial-二进制缓存)。要把缓存作为 NixOS 系统设置长期启用，可将以下内容放进 NixOS 模块。已经启用本仓库 Denial 模块时无需重复添加。
+要使用项目缓存，可在个人 `nix-config` 中按[首页示例](../README.md#denial-二进制缓存)配置 `flake.nix`，或将以下设置放进设备的 NixOS 配置。两种方式任选其一。
 
 ```nix
 {

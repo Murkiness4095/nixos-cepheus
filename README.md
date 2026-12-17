@@ -41,7 +41,7 @@ nixConfig = {
 };
 ```
 
-设备上的 [Denial 模块](modules/denial.nix) 在 `programs.denial.enable = true;` 时也会把这组配置写入系统的 `nix.settings`。已验证缓存中 `aarch64-linux` 的 Denial 0.7.3 签名。能否复用取决于完整的 Nix store 路径，详见[如何核对缓存命中](docs/configuration.md#核对缓存命中)。
+缓存由个人配置按需启用。已验证缓存中 `aarch64-linux` 的 Denial 0.7.3 签名。能否复用取决于完整的 Nix store 路径，详见[如何核对缓存命中](docs/configuration.md#核对缓存命中)。
 
 ## 硬件组件来源
 

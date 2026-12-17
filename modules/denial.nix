@@ -17,11 +17,5 @@
       DENIAL_SHELL_PROFILE=mobile
     '';
     services.libinput.enable = lib.mkDefault true;
-    nix.settings = {
-      extra-substituters = [ "https://nixos-cepheus.cachix.org" ];
-      extra-trusted-public-keys = [
-        "nixos-cepheus.cachix.org-1:8Z01xtGR5mKaLCgQO64CetT/YeY4fesbwwx4qYNRUIE="
-      ];
-    };
   };
 }
