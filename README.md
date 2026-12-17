@@ -13,7 +13,7 @@
 | --- | --- |
 | 核对实机启动条件、分区和回退方式 | [启动与恢复](docs/boot.md) |
 | 查看硬件测试结果、已知问题和下一步 | [移植进度](docs/port-status.md) |
-| 在已安装的手机上维护个人配置 | [minimal](examples/minimal/) · [flake-parts](examples/flake-parts/) · [tmpfs 样板](examples/tmpfs-root.nix) |
+| 在已安装的手机上维护个人配置 | [minimal](examples/minimal/) · [flake-parts](examples/flake-parts/) · [独立 tmpfs 模板](examples/tmpfs-root.nix) |
 | 启用 Denial Mobile、配置二进制缓存 | [Cachix 配置](#denial-二进制缓存) · [设备配置](docs/configuration.md) |
 | 构建 TTY 或 Denial 镜像、检查 CI 缓存 | [构建与维护](docs/build.md) |
 

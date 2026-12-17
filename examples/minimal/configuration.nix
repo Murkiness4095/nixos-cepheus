@@ -1,8 +1,4 @@
 {
-  # Optional on an existing installation. The default keeps /etc, /var/lib and /home.
-  # cepheus.rootfs.tmpfsRoot.enable = true;
-  # boot.loader.systemd-boot.configurationLimit = 3;
-
   # Use the existing account name and set its password before switching.
   users.users.cepheus = {
     isNormalUser = true;

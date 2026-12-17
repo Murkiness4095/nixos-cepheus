@@ -7,8 +7,6 @@
 > [!WARNING]
 > 米 9 旧镜像的启动文件可能被标准重建清理。先完成[ESP 迁移检查](../../docs/boot.md#旧版-esp-一次性迁移)。运行 `nixos-rebuild boot` 前请阅读[启动差异与回退](../../docs/boot.md)，保留已验证的 ESP 和旧世代。重启前确认新启动项使用修正后的设备树。
 
-如需 tmpfs 根目录，取消样板中 `cepheus.rootfs.tmpfsRoot.enable` 的注释。默认保留整个 `/etc`、`/var/lib` 和 `/home`。按路径持久化请先准备[持久化清单](../../docs/configuration.md#按路径持久化)。首次切换请保留可启动的 ext4 世代。默认最多显示最近 3 个系统世代，可用 `boot.loader.systemd-boot.configurationLimit` 调整。
-
 [配置 Denial、Cachix 和 tmpfs](../../docs/configuration.md)
 
 ```sh

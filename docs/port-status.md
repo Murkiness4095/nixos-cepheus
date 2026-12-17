@@ -2,7 +2,7 @@
 
 [返回首页](../README.md) · [启动与恢复](boot.md) · [设备配置](configuration.md)
 
-2026-12-17，按维护电脑时间记录。测试机的 RTC 时间异常。系统基于 [TTY 构建 49858754080](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/49858754080) 和实机 UFS 修正，随后加入 [tmpfs 配置](../examples/tmpfs-root.nix)。[Denial 构建 49863924441](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/49863924441) 成功，以下硬件结果均来自 TTY。
+2026-12-17，按维护电脑时间记录。测试机的 RTC 时间异常。系统基于 [TTY 构建 49858754080](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/49858754080) 和实机 UFS 修正，随后启用当时的整目录绑定配置（与当前按路径持久化的单文件模板不同）。[Denial 构建 49863924441](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/49863924441) 成功，以下硬件结果均来自 TTY。
 
 下文的构建编号和 `f74b5c3` 等提交属于 `nixos-cepheus`。迁移到[独立内核仓库](https://github.com/Murkiness4095/cepheus-linux) 后，驱动和设备树链接指向对应的内核提交。实测结果以各段记录的构建与启动方式为准。
 

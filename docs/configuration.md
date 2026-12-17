@@ -4,7 +4,7 @@
 
 ## 选择样板
 
-已安装 TTY 的设备可以复制 [minimal](../examples/minimal/) 或 [flake-parts](../examples/flake-parts/)。两份样板都从 `nixosConfigurations.cepheus-base` 扩展，继承内核、设备树、固件和 USB 网络。[内核版本](build.md#内核维护与升级)随 `nixos-cepheus` 输入固定，个人配置无需另外声明 `cepheus-linux`。目标是 `.#cepheus`。先把 `users.users.cepheus` 中的 `cepheus` 改为已有账号并用 `passwd` 设置密码。样板关闭自动登录和免密 sudo。
+已安装 TTY 的设备可以复制 [minimal](../examples/minimal/) 或 [flake-parts](../examples/flake-parts/)。两份样板都从 `nixosConfigurations.cepheus-base` 扩展，继承内核、设备树、固件和 USB 网络。[内核版本](build.md#内核维护与升级)随 `nixos-cepheus` 输入固定，个人配置无需另外声明 `cepheus-linux`。目标是 `.#cepheus`。先把样板中的 `users.users.cepheus` 改成已有账号的用户声明并用 `passwd` 设置密码。样板关闭自动登录和免密 sudo。
 
 `cepheus-base` 保留 Wi-Fi、USB 网络和 NetworkManager，不创建普通用户，也不启用 SSH、自动登录或免密 sudo。已有用户模块时可直接扩展此基础系统，省略样板中的用户声明。`cepheus` 和 `cepheus-denial` 继续提供测试账号。切换前确认个人账号可登录，保留旧启动项。
 
@@ -31,7 +31,7 @@ TTY 和 Denial 测试配置默认启用 `cepheus.wifi.enable`。单独导入硬�
 
 ## Denial Mobile
 
-使用 [minimal](../examples/minimal/flake.nix) 时，把 `outputs` 中的 `modules = [ ./configuration.nix ];` 换成下面的列表。这里直接使用样板已经声明的 `nixos-cepheus` 输入。
+使用 [minimal](../examples/minimal/flake.nix) 时，在 `modules` 中添加 Denial。这里直接使用样板已经声明的 `nixos-cepheus` 输入。
 
 ```nix
 modules = [
@@ -78,7 +78,7 @@ nix store verify --store https://nixos-cepheus.cachix.org \
 
 ## 可选的 tmpfs 根目录
 
-在已完成首次启动的 ext4 系统上导入 [tmpfs-root.nix](../examples/tmpfs-root.nix)，或在 NixOS 模块中设置 `cepheus.rootfs.tmpfsRoot.enable = true;`。切换根文件系统需要重启。默认上限为内存的 25%，按需分配，可用 `cepheus.rootfs.tmpfsRoot.size` 调整。
+仅需整目录持久化时，在已完成首次启动的 ext4 系统上设置 `cepheus.rootfs.tmpfsRoot.enable = true;`。切换根文件系统需要重启。默认上限为内存的 25%，按需分配，可用 `cepheus.rootfs.tmpfsRoot.size` 调整。
 
 | 挂载点 | 重启后的行为 |
 | --- | --- |
@@ -92,6 +92,33 @@ nix store verify --store https://nixos-cepheus.cachix.org \
 启用前检查原分区中需要绑定的目录均存在。启动后用 `findmnt -M /`、`findmnt -M /nix` 和 `findmnt -T /home` 核对挂载。回退时选择保留的 ext4 启动项。
 
 ### 按路径持久化
+
+**单文件模板** [tmpfs-root.nix](../examples/tmpfs-root.nix) 自带固定版本的 preservation 和完整路径清单。将文件复制到已有米 9 配置中，修改顶部的 `user`，确认用户已声明。先按下方说明在原 ext4 系统创建 `/etc/cepheus-password.hash`，或沿用自己的声明式凭据并移除模板中的 `hashedPasswordFile`。导入后即启用 tmpfs，无需另外添加 flake 输入。
+
+```nix
+{
+  imports = [ ./tmpfs-root.nix ];
+}
+```
+
+模板保留 `/var/lib`、日志、网络配置、机器 ID、SSH 密钥和列出的用户目录。切换前在 `preservation.preserveAt` 中补齐自己的数据路径，并保留可启动的旧世代。
+
+在原 ext4 系统上用 `passwd` 设置个人密码后，执行以下命令，将已有账号的密码哈希保存到仅 root 可读的文件。将末尾的 `cepheus` 换成上面配置的用户名。不要把哈希文件加入 Git。
+
+```sh
+sudo bash -c '
+  set -euo pipefail
+  test "$(findmnt -n -o FSTYPE -M /)" = ext4
+  hash=$(getent shadow "$1" | cut -d: -f2)
+  [[ $hash == \$* ]] || exit 1
+  umask 077
+  tmp=$(mktemp /etc/cepheus-password.XXXXXX)
+  printf "%s\n" "$hash" > "$tmp"
+  mv -T "$tmp" /etc/cepheus-password.hash
+' bash cepheus
+```
+
+切换后，原 ext4 分区挂载到 `/sysroot-storage`。修改密码时请同步更新 `/sysroot-storage/etc/cepheus-password.hash`。
 
 如果个人配置已导入 preservation 并设置好持久化清单，可将保存位置设为 `/sysroot-storage`，再关闭两个整目录绑定。两个开关相互独立。
 
