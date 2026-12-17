@@ -4,12 +4,14 @@
 
 ## 选择样板
 
-已安装 TTY 的设备可以复制 [minimal](../examples/minimal/) 或 [flake-parts](../examples/flake-parts/)。两份样板都从 `nixosConfigurations.cepheus` 扩展，继承内核、设备树、固件和 USB 网络。[内核版本](build.md#内核维护与升级)随 `nixos-cepheus` 输入固定，个人配置无需另外声明 `cepheus-linux`。目标是 `.#cepheus`。先把 `cepheus.username` 改为已有账号并用 `passwd` 设置密码。样板关闭自动登录和免密 sudo。
+已安装 TTY 的设备可以复制 [minimal](../examples/minimal/) 或 [flake-parts](../examples/flake-parts/)。两份样板都从 `nixosConfigurations.cepheus-base` 扩展，继承内核、设备树、固件和 USB 网络。[内核版本](build.md#内核维护与升级)随 `nixos-cepheus` 输入固定，个人配置无需另外声明 `cepheus-linux`。目标是 `.#cepheus`。先把 `users.users.cepheus` 中的 `cepheus` 改为已有账号并用 `passwd` 设置密码。样板关闭自动登录和免密 sudo。
+
+`cepheus-base` 保留 Wi-Fi、USB 网络和 NetworkManager，不创建普通用户，也不启用 SSH、自动登录或免密 sudo。已有用户模块时可直接扩展此基础系统，省略样板中的用户声明。`cepheus` 和 `cepheus-denial` 继续提供测试账号。切换前确认个人账号可登录，保留旧启动项。
 
 自行组合系统时可直接导入 `nixosModules.cepheus`。该硬件模块不创建测试账号，`cepheus.usbNetwork.enable` 和 `cepheus.audio.enable` 默认关闭。仓库的 TTY 和 Denial 镜像均打开 USB 调试，只有 Denial 镜像启用实验性音频配置。
 
 > [!IMPORTANT]
-> 测试机已用 CI 提供的内核和设备树启动，测试启动项仍为手工配置。先执行 `sudo nixos-rebuild build --flake .#cepheus`，确认 `/boot/efi` 已挂载，并保留可用的启动项、内核、设备树、initrd 和系统世代。写入新启动项后，用 `sudo bootctl --esp-path=/boot/efi list` 检查实际引用的文件再重启。标准 rebuild 生成的启动项尚未在这台手机上完成回归。
+> 测试机已用 CI 提供的内核和设备树启动，测试启动项仍为手工配置。使用旧镜像时先做[ESP 迁移检查](boot.md#旧版-esp-一次性迁移)。执行 `sudo nixos-rebuild build --flake .#cepheus`，确认 `/boot/efi` 已挂载，并保留可用的启动项、内核、设备树、initrd 和系统世代。写入新启动项后，用 `sudo bootctl --esp-path=/boot/efi list` 检查实际引用的文件再重启。标准 rebuild 生成的启动项尚未在这台手机上完成回归。
 
 ## Wi-Fi
 
@@ -81,9 +83,28 @@ nix store verify --store https://nixos-cepheus.cachix.org \
 | 挂载点 | 重启后的行为 |
 | --- | --- |
 | `/sysroot-storage` | 原 ext4 根分区，沿用 `cepheus.rootPartition`。 |
-| `/nix`、`/etc`、`/var/lib` | 绑定原目录，保留 Nix store、账号、主机密钥和服务状态。 |
+| `/nix` | 始终绑定原目录，保留 Nix store 和系统世代。 |
+| `/etc`、`/var/lib` | 默认绑定原目录。`persistSystem = false;` 时由用户配置决定保留哪些路径。 |
 | `/home` | 默认绑定原目录。`cepheus.rootfs.tmpfsRoot.persistHome = false;` 时，新文件随重启清空，原文件仍在 `/sysroot-storage/home`。 |
 | `/boot/efi` | 独立 ESP，继续持久化。 |
 | `/root`、`/var/log` 等未绑定目录 | 本次启动写入的内容随重启清空。排障前先导出日志。 |
 
-启用前检查原分区中需要绑定的目录均存在。启动后用 `findmnt -M /`、`findmnt -M /nix` 和 `findmnt -M /home` 核对挂载。回退时选择保留的 ext4 启动项。
+启用前检查原分区中需要绑定的目录均存在。启动后用 `findmnt -M /`、`findmnt -M /nix` 和 `findmnt -T /home` 核对挂载。回退时选择保留的 ext4 启动项。
+
+### 按路径持久化
+
+如果个人配置已导入 preservation 并设置好持久化清单，可将保存位置设为 `/sysroot-storage`，再关闭两个整目录绑定。两个开关相互独立。
+
+```nix
+cepheus.rootfs.tmpfsRoot = {
+  enable = true;
+  persistSystem = false;
+  persistHome = false;
+};
+```
+
+关闭前确认清单覆盖 `/etc/machine-id`、正在使用的 SSH 主机密钥、`/etc/NetworkManager/system-connections`、需要的 `/var/lib` 状态和个人文件。机器 ID 应在 initrd 阶段挂载。请提前声明登录凭据或配置独立的账号持久化，否则交互式修改的密码可能在重启后丢失。未列入清单的原文件仍在 `/sysroot-storage` 下，但不会自动出现在新系统中。不要同时绑定父目录和其中的文件。
+
+### 镜像首启
+
+默认镜像继续使用 ext4。自定义 tmpfs 镜像应配套使用同一配置生成的 ESP 和 rootfs。tmpfs 启动项由 initrd 挂载根目录和原分区，`cepheus-register` 从 `/sysroot-storage/nix-path-registration` 导入 Nix 数据库并创建初始系统世代。已完成注册的系统无需再次导入。直接首启 tmpfs 镜像和按路径持久化仍待米 9 实机验证。

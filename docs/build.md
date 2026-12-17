@@ -37,7 +37,7 @@ nix build --no-link .#checks.x86_64-linux.esp-layout
 bash ci/test-cache.sh  # 需要 jq 和启用 nix-command 的 Nix
 ```
 
-ESP 检查使用临时 FAT 文件系统和占位文件，只验证打包布局。缓存测试将样本导出并导入独立的本地 Nix store。两项都不要求连接手机。
+ESP 检查使用临时 FAT 文件系统和占位文件，验证 ext4、tmpfs 启动项及旧版启动文件的迁移与冲突处理。缓存测试将样本导出并导入独立的本地 Nix store。两项都不要求连接手机。
 
 ## 内核维护与升级
 

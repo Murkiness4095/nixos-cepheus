@@ -20,14 +20,6 @@
   };
 
   config = {
-    system.stateVersion = "26.11";
-    nix.settings.experimental-features = [
-      "nix-command"
-      "flakes"
-    ];
-    networking.hostName = "cepheus";
-    networking.networkmanager.enable = true;
-
     services.openssh = {
       enable = true;
       settings.PermitRootLogin = "no";

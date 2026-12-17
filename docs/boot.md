@@ -23,6 +23,51 @@
 
 在新镜像完成真机回归前，保留能启动的 ESP 和对应系统世代。镜像写入会覆盖整个目标分区。请勿直接用新 CI 镜像替换现有系统。
 
+## 系统世代和回退
+
+新镜像首次启动只生成 `nixos.conf`。内核、initrd 和设备树存放在 `EFI/cepheus/`，与 NixOS 重建时清理的 `EFI/nixos/` 分开。`nixos-rebuild boot` 从已有系统世代生成 `nixos-*.conf`。默认菜单保留最近 3 代，等待 3 秒，关闭内核参数编辑。可在个人配置中覆盖以下默认值。
+
+```nix
+boot.loader.systemd-boot = {
+  configurationLimit = 3;
+  bootCounting = {
+    enable = true;
+    tries = 2;
+  };
+};
+```
+
+新生成的世代带有启动计数。系统到达 `boot-complete.target` 后由 `systemd-bless-boot` 标记成功。若连续两次都没有标记成功，下次开机应优先选择其他可用世代。卡死时仍需手动重启。计数只反映系统启动状态，不能判断触控、Wi-Fi 或桌面是否可用。
+
+测试机曾成功标记手工计数项。离线模拟中，`bootctl` 把计数归零的项排在末尾，但仍把 `preferred` 指向的该项标为默认。固件实际自动回退尚未实测。首次更新请保留能手动选择的已验证启动项。测试机可选 `cepheus-wifi2.conf`，旧系统世代自带的 DTB 可能缺少 UFS 修正。
+
+`configurationLimit` 只限制菜单世代数。手工项和原始镜像仍依赖 `options` 中 `init=` 指向的 Nix store 路径。清理旧世代前，先为需要保留的回退系统创建 GC root。例如，确认当前运行的系统可正常使用后执行以下命令。已有同名链接时先检查它的目标。
+
+```sh
+sudo ln -sT "$(readlink -f /run/current-system)" /nix/var/nix/gcroots/cepheus-known-good
+```
+
+### 旧版 ESP 一次性迁移
+
+旧镜像的 `nixos.conf` 和部分手工项引用 `EFI/nixos/` 下的文件。标准重建会清理这些文件。新版在 `boot` 和 `switch` 前检查此类引用。请先备份 ESP，核对剩余空间，并在移植仓库目录执行只读检查。
+
+```sh
+findmnt -M /boot/efi
+df -h /boot/efi
+sudo bash modules/cepheus/legacy-esp.sh check /boot/efi
+```
+
+仅在检查报告旧引用时迁移。脚本将引用的文件复制到 `EFI/cepheus-legacy/`，逐个比对后替换对应启动项，保留源文件和 `loader.conf`。同名文件内容不一致时停止，可在核对后重跑。`nixos-*.conf` 是安装器保留的命名范围，脚本跳过这些项，包括旧的 `nixos-uefi.conf`。不要用该前缀命名手工回退项。
+
+```sh
+sudo bash modules/cepheus/legacy-esp.sh migrate /boot/efi
+sudo bash modules/cepheus/legacy-esp.sh check /boot/efi
+sudo bootctl --esp-path=/boot/efi list
+df -h /boot/efi
+```
+
+重建前后检查剩余空间、默认项、旧世代及各项的 `linux`、`initrd`、`devicetree` 和 `init=`。在新世代验证前不要清理旧世代。启动后用 `journalctl -b -u systemd-bless-boot` 检查标记结果。
+
 ## UEFI 来源和校验
 
 从 [Project Aloha 2412.74](https://github.com/Project-Aloha/mu_aloha_platforms/releases/tag/2412.74) 的 `uefi-images-hana-sm8150.zip` 解出米 9 的 NOSB 镜像。下面的哈希对应包内单个文件。

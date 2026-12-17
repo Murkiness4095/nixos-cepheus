@@ -1,11 +1,19 @@
-{ config, lib, ... }:
 {
-  # Match the account on the installed image. Set its password before rebooting.
-  cepheus.username = "cepheus";
-  users.users.${config.cepheus.username}.initialPassword = lib.mkForce null;
-  services.getty.autologinUser = lib.mkForce null;
-  security.sudo.wheelNeedsPassword = lib.mkForce true;
+  # Optional on an existing installation. The default keeps /etc, /var/lib and /home.
+  # cepheus.rootfs.tmpfsRoot.enable = true;
+  # boot.loader.systemd-boot.configurationLimit = 3;
 
-  # Add personal packages and services here. Keep the installation's state version.
+  # Use the existing account name and set its password before switching.
+  users.users.cepheus = {
+    isNormalUser = true;
+    extraGroups = [
+      "wheel"
+      "networkmanager"
+    ];
+  };
+  services.openssh = {
+    enable = true;
+    settings.PermitRootLogin = "no";
+  };
   system.stateVersion = "26.11";
 }

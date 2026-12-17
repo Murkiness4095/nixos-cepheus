@@ -6,6 +6,8 @@
 }:
 let
   native = pkgs.buildPackages;
+  tmpfs = config.cepheus.rootfs.tmpfsRoot.enable;
+  registration = lib.optionalString tmpfs "/sysroot-storage" + "/nix-path-registration";
 
   makeExt4FS = import (pkgs.path + "/nixos/lib/make-ext4-fs.nix");
 
@@ -15,7 +17,7 @@ let
     storePaths = [ config.system.build.toplevel ];
     volumeLabel = "cepheus-root";
     populateImageCommands = ''
-      mkdir -p files/etc files/boot/efi files/var
+      mkdir -p files/etc files/boot/efi files/var/lib files/home
     '';
     inherit (native)
       e2fsprogs
@@ -42,6 +44,7 @@ let
     ];
     bootspec = "${config.system.build.toplevel}/boot.json";
     inherit systemdBoot loaderConf;
+    rootFsType = config.fileSystems."/".fsType;
     inherit (config.cepheus) espSize rootPartition;
   } (builtins.readFile ./make-esp.sh);
 in
@@ -54,7 +57,7 @@ in
     description = "Register the image closure and initial NixOS generation";
     unitConfig = {
       DefaultDependencies = false;
-      ConditionPathExists = "/nix-path-registration";
+      ConditionPathExists = registration;
     };
     wantedBy = [ "sysinit.target" ];
     before = [
@@ -68,10 +71,10 @@ in
     restartIfChanged = false;
     serviceConfig.Type = "oneshot";
     script = ''
-      ${config.nix.package.out}/bin/nix-store --load-db < /nix-path-registration
+      ${config.nix.package.out}/bin/nix-store --load-db < ${registration}
       touch /etc/NIXOS
       ${config.nix.package.out}/bin/nix-env -p /nix/var/nix/profiles/system --set /run/current-system
-      rm /nix-path-registration
+      rm ${registration}
     '';
   };
 }

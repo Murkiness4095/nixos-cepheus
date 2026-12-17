@@ -24,11 +24,14 @@
       system = "x86_64-linux";
       lib = nixpkgs.lib;
 
-      native = lib.nixosSystem {
+      base = lib.nixosSystem {
         modules = [
           self.nixosModules.cepheus
           ./hosts/cepheus
         ];
+      };
+      native = base.extendModules {
+        modules = [ ./hosts/cepheus/configuration.nix ];
       };
       denial = native.extendModules {
         modules = [
@@ -81,6 +84,7 @@
           cepheusSupport = inputs.cepheus-support;
         };
       };
+      nixosConfigurations.cepheus-base = base;
       nixosConfigurations.cepheus = native;
       nixosModules.denial = import ./modules/denial.nix { inherit (inputs) nix-packages; };
       nixosConfigurations.cepheus-denial = denial;
@@ -103,6 +107,9 @@
           pkgs = nixpkgs.legacyPackages.${platform};
         in
         {
+          tmpfs-layout =
+            assert import ./ci/test-tmpfs.nix { inherit native lib; };
+            pkgs.runCommand "test-cepheus-tmpfs" { } "touch $out";
           esp-layout =
             pkgs.runCommand "test-cepheus-esp"
               {
