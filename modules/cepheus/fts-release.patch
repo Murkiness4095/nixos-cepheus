@@ -1,0 +1,18 @@
+--- a/drivers/input/touchscreen/fts521/fts.c
++++ b/drivers/input/touchscreen/fts521/fts.c
+@@ -128,0 +129 @@
++	input_report_key(info->input_dev, BTN_TOUCH, 0);
+@@ -1363 +1363,0 @@
+-		__set_bit(touchId, &info->touch_id);
+@@ -1370 +1369,0 @@
+-		__set_bit(touchId, &info->touch_id);
+@@ -1386 +1385,3 @@
+-	input_report_key(info->input_dev, BTN_TOUCH, touch_condition);
++	/* Count contacts across all slots, excluding hover. */
++	__assign_bit(touchId, &info->touch_id, touch_condition);
++	input_report_key(info->input_dev, BTN_TOUCH, info->touch_id != 0);
+@@ -1438 +1438,0 @@
+-		__clear_bit(touchId, &info->touch_id);
+@@ -1448,0 +1449,2 @@
++	__clear_bit(touchId, &info->touch_id);
++	input_report_key(info->input_dev, BTN_TOUCH, info->touch_id != 0);

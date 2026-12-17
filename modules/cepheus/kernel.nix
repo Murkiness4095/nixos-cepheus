@@ -86,6 +86,15 @@ let
         name = "cepheus-ufs-power";
         patch = ./ufs-power.patch;
       }
+      {
+        # Match fts521/fts.h so GPIO122 is pulled up while the controller is active.
+        name = "cepheus-fts-pinctrl";
+        patch = ./fts-pinctrl.patch;
+      }
+      {
+        name = "cepheus-fts-release";
+        patch = ./fts-release.patch;
+      }
     ];
     configfile = cepheusConfig;
     config = cepheusConfigAttrs;

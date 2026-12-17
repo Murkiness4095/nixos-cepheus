@@ -1,0 +1,5 @@
+--- a/arch/arm64/boot/dts/qcom/sm8150-xiaomi-cepheus.dts
++++ b/arch/arm64/boot/dts/qcom/sm8150-xiaomi-cepheus.dts
+@@ -795 +795 @@
+-		pinctrl-names = "active", "suspend";
++		pinctrl-names = "default", "sleep";
