@@ -43,23 +43,22 @@ nixConfig = {
 
 设备上的 [Denial 模块](modules/denial.nix) 在 `programs.denial.enable = true;` 时也会把这组配置写入系统的 `nix.settings`。已验证缓存中 `aarch64-linux` 的 Denial 0.7.3 签名。能否复用取决于完整的 Nix store 路径，详见[如何核对缓存命中](docs/configuration.md#核对缓存命中)。
 
-## 组件来源
+## 硬件组件来源
 
 | 组件 | 上游与版本 | 本仓库的工作 |
 | --- | --- | --- |
 | Linux 内核、配置和设备树 | [qianxiao1234/cepheus-linux · c64a93a](https://github.com/qianxiao1234/cepheus-linux/tree/c64a93adf665b1e66d33e7cca5dd458c563c9487) | [内核模块](modules/cepheus/kernel.nix) 读取 `cepheus/cepheus.config`，从源码推导版本，调整 [GPU 与 ADSP 固件路径](modules/cepheus/firmware-paths.patch)。实机 UFS 修正还未合入。 |
 | Mu UEFI | [Project Aloha · 2412.74](https://github.com/Project-Aloha/mu_aloha_platforms/releases/tag/2412.74) | 实机使用 `uefi-images-hana-sm8150.zip` 中的 `xiaomi-cepheus_NOSB.img`。UEFI 需单独取得，`esp.img` 不含它。 |
 | 设备固件、ALSA UCM2 | [qaz6750/linux-xiaomi-cepheus-uefi · 5eb6480](https://github.com/qaz6750/linux-xiaomi-cepheus-uefi/tree/5eb6480bd2a654e43b2d493aae0dbea2ca0b954e) | 从该米 9 Ubuntu 移植的固件目录[选取文件](packages/firmware-cepheus.nix)，合并 [UCM2 配置](packages/alsa-ucm-cepheus.nix)。`cepheus-support` 通过 fork 固定同一提交。 |
-| NixOS、systemd-boot、镜像工具 | [NixOS/nixpkgs · 0e38b80](https://github.com/NixOS/nixpkgs/tree/0e38b80e89954d74990f056730ca713b6d95cdd6) | [构建 ext4 和 ESP](modules/cepheus/images.nix)，配置首启注册、USB 调试和可选 tmpfs。 |
-| Denial Mobile | [denialwm/denial · v0.7.3](https://github.com/denialwm/denial/releases/tag/v0.7.3) | 使用 [Murkiness4095/nix-packages 的打包实现](https://github.com/Murkiness4095/nix-packages/tree/edb0f604fc42e3f5a129f410a86432af0796aa70/pkgs/denial) 和模块，设置 Mobile 会话。桌面镜像另配 greetd。 |
 
 ## 许可
 
 本仓库自有代码采用 [MIT 许可](LICENSE)。内核、设备固件、UEFI、UCM 配置和桌面组件各自遵循上游许可。分发镜像前请核对所含固件的再分发条件。
 
-## 致谢
+## 硬件移植致谢
 
-- 感谢 [qianxiao1234](https://github.com/qianxiao1234/cepheus-linux) 及内核贡献者提供米 9 内核树。设备树文件署名 [Alexey Minnekhanov](https://github.com/qianxiao1234/cepheus-linux/blob/c64a93adf665b1e66d33e7cca5dd458c563c9487/arch/arm64/boot/dts/qcom/sm8150-xiaomi-cepheus.dts)。
-- 感谢 [Project Aloha](https://github.com/Project-Aloha/mu_aloha_platforms) 提供 SM8150 平台的 Mu UEFI 移植与预编译镜像。
-- 感谢 [qaz6750 的米 9 Ubuntu 移植](https://github.com/qaz6750/linux-xiaomi-cepheus-uefi) 整理设备固件与音频配置，以及该项目沿用的 [GengWei1997/raphael 移植](https://github.com/GengWei1997/linux-xiaomi-raphael-uefi)。
-- 感谢 [Denial](https://github.com/denialwm/denial)、[NixOS](https://github.com/NixOS/nixpkgs) 和 [systemd](https://github.com/systemd/systemd) 社区提供桌面、系统构建和启动工具。
+- **内核与设备树** · [qianxiao1234/cepheus-linux](https://github.com/qianxiao1234/cepheus-linux) 提供米 9 内核树与配置。[米 9 设备树](https://github.com/qianxiao1234/cepheus-linux/blob/c64a93adf665b1e66d33e7cca5dd458c563c9487/arch/arm64/boot/dts/qcom/sm8150-xiaomi-cepheus.dts) 署名 Alexey Minnekhanov。
+- **显示** · Danila Tikhonov 编写的 [Samsung EA8076 面板驱动](https://github.com/qianxiao1234/cepheus-linux/blob/c64a93adf665b1e66d33e7cca5dd458c563c9487/drivers/gpu/drm/panel/panel-samsung-ea8076.c)。
+- **触控** · STMicroelectronics ACD 软件团队编写的 [FTS521 驱动](https://github.com/qianxiao1234/cepheus-linux/blob/c64a93adf665b1e66d33e7cca5dd458c563c9487/drivers/input/touchscreen/fts521/fts.c)，由 qianxiao1234 集成到米 9 内核树。
+- **UEFI** · [Project Aloha](https://github.com/Project-Aloha/mu_aloha_platforms) 提供 SM8150 平台的 Mu UEFI 移植与预编译镜像。
+- **固件与音频** · [qaz6750 的米 9 Ubuntu 移植](https://github.com/qaz6750/linux-xiaomi-cepheus-uefi) 整理了本项目使用的设备固件和 ALSA UCM2 配置。

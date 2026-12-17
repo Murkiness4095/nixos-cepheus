@@ -17,7 +17,7 @@ gh workflow run ci.yml --ref main -f variant=denial
 
 ## 缓存边界
 
-下表描述当前工作树的工作流。新策略已通过本地求值和缓存导入导出测试，尚未在远端 runner 验收。历史运行使用过全量 Cachix 上传，旧缓存不会因修改工作流而消失。
+[TTY 构建 49978286903](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/49978286903) 已成功保存三组 GitHub Actions 缓存并发布镜像。新策略下的 Denial 发布步骤仍待远端验证。历史运行使用过全量 Cachix 上传，旧缓存不会因修改工作流而消失。
 
 | 保存位置 | 内容与时机 |
 | --- | --- |
