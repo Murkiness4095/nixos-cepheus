@@ -11,6 +11,22 @@
 > [!IMPORTANT]
 > 测试机已用 CI 提供的内核和设备树启动，测试启动项仍为手工配置。先执行 `sudo nixos-rebuild build --flake .#cepheus`，确认 `/boot/efi` 已挂载，并保留可用的启动项、内核、设备树、initrd 和系统世代。写入新启动项后，用 `sudo bootctl --esp-path=/boot/efi list` 检查实际引用的文件再重启。标准 rebuild 生成的启动项尚未在这台手机上完成回归。
 
+## Wi-Fi
+
+TTY 和 Denial 测试配置默认启用 `cepheus.wifi.enable`。单独导入硬件模块时可添加以下配置。
+
+```nix
+{
+  cepheus.wifi.enable = true;
+  networking.networkmanager.enable = true;
+  networking.networkmanager.wifi.powersave = false;
+}
+```
+
+[无线模块](../modules/cepheus/wifi.nix)会启动手机的原厂 modem。它只读挂载本机 `modem` 分区，由 `tqftpserv` 提供固件，`rmtfs -r -P` 将 EFS 写入留在内存。镜像只带运行时链接，不包含手机的 modem 分区内容或 EFS 数据。需要保留原厂 `modem`、`modemst1`、`modemst2`、`fsc` 和 `fsg` 分区。不希望启动 modem 时设置 `cepheus.wifi.enable = false;`。
+
+在 `networkmanager` 组的普通用户可用 `nmtui` 连接。首次测试建议选择 2.4 GHz。启动后等待 `nmcli device` 显示 `wlan0`，若一直没有接口，检查 `journalctl -b -u cepheus-wifi -u cepheus-rmtfs -u cepheus-tqftp`。测试镜像仍只允许通过 USB 访问 SSH。
+
 ## Denial Mobile
 
 使用 [minimal](../examples/minimal/flake.nix) 时，把 `outputs` 中的 `modules = [ ./configuration.nix ];` 换成下面的列表。这里直接使用样板已经声明的 `nixos-cepheus` 输入。

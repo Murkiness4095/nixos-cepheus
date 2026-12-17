@@ -5,6 +5,7 @@
     ./boot.nix
     ./tmpfs-root.nix
     ./firmware.nix
+    ./wifi.nix
     ./audio.nix
     ./usb-network.nix
     ./images.nix

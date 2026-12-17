@@ -1,6 +1,7 @@
 { config, lib, ... }:
 {
   cepheus.usbNetwork.enable = true;
+  cepheus.wifi.enable = lib.mkDefault true;
   networking.networkmanager.wifi.powersave = false;
 
   # The test account has passwordless sudo. Limit SSH to the USB cable.
