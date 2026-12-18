@@ -34,5 +34,11 @@
 
   config = {
     services.upower.enable = lib.mkDefault true;
+
+    # Denial drives the flash/torch LED from the session; give the seat user
+    # access to it (systemd-logind applies the uaccess ACL).
+    services.udev.extraRules = ''
+      SUBSYSTEM=="leds", KERNEL=="*:flash*", TAG+="uaccess"
+    '';
   };
 }
