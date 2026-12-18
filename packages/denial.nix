@@ -71,9 +71,11 @@ lib.optionalAttrs (builtins.hasAttr system assets) (
       harfbuzz
       libepoxy
       libGL
+      libglvnd
       libxkbcommon
       mesa
       pango
+      polkit
       stdenv.cc.cc.lib
       vulkan-loader
       wayland
