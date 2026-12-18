@@ -79,11 +79,11 @@ stdenv.mkDerivation {
     libgcc
     libxkbcommon
     pipewire
+    wayland
   ];
   # Opened dynamically while running.
   runtimeDependencies = [
     vulkan-loader
-    wayland
   ];
   dontUnpack = true;
   # Android's binaries are prebuilt and must not be patched or stripped.
