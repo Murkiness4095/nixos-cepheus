@@ -12,6 +12,7 @@ in
 flake.mkImage {
   nativeTty = true;
   variant = envOr "CEPHEUS_VARIANT" "tty";
+  gapps = envOr "CEPHEUS_GAPPS" "false" == "true";
   username = envOr "CEPHEUS_USERNAME" "cepheus";
   password = envOr "CEPHEUS_PASSWORD" "cepheus";
 }

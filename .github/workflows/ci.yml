@@ -1,5 +1,5 @@
 name: build
-run-name: Build cepheus-${{ inputs.variant || 'tty' }} (${{ github.ref_name }})
+run-name: Build cepheus-${{ inputs.variant || 'tty' }}${{ (inputs.variant == 'denial' && inputs.gapps) && '-gapps' || '' }} (${{ github.ref_name }})
 
 on:
   push:
@@ -13,6 +13,11 @@ on:
         type: choice
         options: [tty, denial]
         default: tty
+      gapps:
+        description: Include Google apps (Droidloom GApps, denial variant only)
+        type: boolean
+        required: false
+        default: false
       username:
         description: Image login username
         required: false
@@ -23,7 +28,7 @@ on:
         default: cepheus
 
 concurrency:
-  group: build-${{ github.ref }}-${{ inputs.variant || 'tty' }}
+  group: build-${{ github.ref }}-${{ inputs.variant || 'tty' }}-${{ (inputs.variant == 'denial' && inputs.gapps) && 'gapps' || 'nogapps' }}
   cancel-in-progress: false
 
 jobs:
@@ -34,6 +39,7 @@ jobs:
       contents: read
     env:
       CEPHEUS_VARIANT: ${{ inputs.variant || 'tty' }}
+      CEPHEUS_GAPPS: ${{ (inputs.variant == 'denial' && inputs.gapps) && 'true' || 'false' }}
       FLAKE_DIR: ${{ github.workspace }}
       CEPHEUS_USERNAME: ${{ github.event.inputs.username || 'cepheus' }}
       CEPHEUS_PASSWORD: ${{ github.event.inputs.password || 'cepheus' }}
@@ -144,6 +150,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
         with:
-          name: cepheus-${{ env.CEPHEUS_VARIANT }}
+          name: cepheus-${{ env.CEPHEUS_VARIANT }}${{ env.CEPHEUS_GAPPS == 'true' && '-gapps' || '' }}
           path: dist
           if-no-files-found: error

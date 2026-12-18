@@ -28,7 +28,10 @@ let
     && config.i18n.inputMethod.type == "fcitx5";
 in
 {
-  imports = [ (denial-source + "/nix/module.nix") ];
+  imports = [
+    (denial-source + "/nix/module.nix")
+    ./droidloom.nix
+  ];
 
   config = lib.mkMerge [
     (lib.mkIf config.programs.denial.enable {
@@ -36,6 +39,7 @@ in
         package = lib.mkDefault denialPkg;
         ddc.enable = lib.mkDefault false;
       };
+      programs.droidloom.enable = lib.mkDefault true;
       hardware.graphics.enable = lib.mkDefault true;
       services.libinput.enable = lib.mkDefault true;
 

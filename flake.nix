@@ -47,6 +47,13 @@
           ./hosts/cepheus/denial.nix
         ];
       };
+      denialGapps = denial.extendModules {
+        modules = [
+          {
+            programs.droidloom.gapps = true;
+          }
+        ];
+      };
       cross = native.extendModules {
         modules = [ ./hosts/cepheus/cross.nix ];
       };
@@ -55,13 +62,15 @@
         {
           variant ? "tty",
           nativeTty ? false,
+          gapps ? false,
           username ? "cepheus",
           password ? "cepheus",
         }:
         let
           variants = {
             tty = if nativeTty then native else cross;
-            inherit denial;
+            denial = if gapps then denialGapps else denial;
+            "denial-gapps" = denialGapps;
           };
           cfg = variants.${variant}.extendModules {
             modules = [
@@ -94,9 +103,13 @@
       };
       nixosConfigurations.cepheus-base = base;
       nixosConfigurations.cepheus = native;
+      nixosModules.droidloom = import ./modules/droidloom.nix;
       nixosModules.denial = import ./modules/denial.nix { inherit (inputs) denial-source; };
       nixosConfigurations.cepheus-denial = denial;
+      nixosConfigurations.cepheus-denial-gapps = denialGapps;
       packages.aarch64-linux.denial = denial.config.programs.denial.package;
+      packages.aarch64-linux.droidloom = denial.config.programs.droidloom.package;
+      packages.aarch64-linux.droidloom-gapps = denialGapps.config.programs.droidloom.package;
 
       inherit mkImage;
 
