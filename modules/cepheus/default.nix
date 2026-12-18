@@ -8,6 +8,7 @@
     ./firmware.nix
     ./wifi.nix
     ./audio.nix
+    ./sensors.nix
     ./usb-network.nix
     ./images.nix
   ];
