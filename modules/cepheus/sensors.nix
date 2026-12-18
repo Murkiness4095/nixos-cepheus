@@ -15,14 +15,20 @@ let
   sensorData = pkgs.callPackage ../../packages/cepheus-sensor-data.nix {
     inherit cepheusSupport;
   };
+  # hardware.sensor.iio would add hid-sensor-hub (a USB HID sensor hub we do
+  # not have) to the initrd; the SLPI sensors need no AP-side kernel module.
+  iioSensorProxy = pkgs.iio-sensor-proxy.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [ ../../packages/iio-sensor-proxy/0104-wait-for-sensor-devices.patch ];
+  });
 in
 {
-  hardware.sensor.iio = {
-    enable = true;
-    package = pkgs.iio-sensor-proxy.overrideAttrs (old: {
-      patches = (old.patches or [ ]) ++ [ ../../packages/iio-sensor-proxy/0104-wait-for-sensor-devices.patch ];
-    });
-  };
+  environment.systemPackages = [ iioSensorProxy ];
+  services.dbus.packages = [ iioSensorProxy ];
+  services.udev.packages = [ iioSensorProxy ];
+  systemd.packages = [
+    iioSensorProxy
+    pkgs.hexagonrpc
+  ];
 
   # hexagonrpcd-sdsp runs as this user and serves the SLPI's file requests.
   users.groups.fastrpc = { };
@@ -30,8 +36,6 @@ in
     isSystemUser = true;
     group = "fastrpc";
   };
-
-  systemd.packages = [ pkgs.hexagonrpc ];
 
   systemd.services."hexagonrpcd-sdsp" = {
     wantedBy = [ "multi-user.target" ];
