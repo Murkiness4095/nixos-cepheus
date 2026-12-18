@@ -89,6 +89,17 @@ jobs:
         with:
           stage: kernel
 
+      - name: Publish kernel and modules
+        if: github.event_name == 'push'
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: |
+          : "${CACHIX_AUTH_TOKEN:?Missing Cachix token for kernel}"
+          cachix_out=$(nix build --impure --out-link "$RUNNER_TEMP/cachix-cli" --print-out-paths --expr \
+            '(builtins.getFlake (builtins.getEnv "FLAKE_DIR")).inputs.nixpkgs.legacyPackages.aarch64-linux.cachix.bin')
+          test -x "$cachix_out/bin/cachix"
+          "$cachix_out/bin/cachix" push nixos-cepheus "$(realpath result-kernel)" "$(realpath result-kernelModules)"
+
       - name: Verify firewall module in the built kernel
         if: github.event_name != 'pull_request'
         run: test -n "$(find result-kernelModules/lib/modules -name 'xt_pkttype.ko*' -print -quit)"
