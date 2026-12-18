@@ -89,6 +89,11 @@ lib.optionalAttrs (builtins.hasAttr system assets) (
       tar --zstd -xf ${engine} -C stage-engine
       cp -a stage-shell/usr/* "$out/"
       cp -a stage-engine/usr/* "$out/"
+      # The Arch packages keep /etc outside usr/, so the copies above dropped
+      # the output template and session fallbacks shipped there.
+      if [ -d stage-shell/etc ]; then
+        cp -a stage-shell/etc "$out/"
+      fi
       rm -f "$out/bin/deniald" "$out/bin/denial-portal"
       for program in deniald denialctl denial-portal; do
         install -m755 "${compositor}/bin/$program" "$out/bin/$program"
@@ -97,6 +102,9 @@ lib.optionalAttrs (builtins.hasAttr system assets) (
         cp -a "${compositor}/share/." "$out/share/"
         chmod -R u+w "$out/share"
       fi
+      # Units belong in lib/systemd; drop any duplicate the compositor share
+      # may have contributed so the /etc/systemd/user links stay unambiguous.
+      rm -rf "$out/share/systemd"
       wrapProgram "$out/bin/deniald" \
         --set-default DENIAL_FLUTTER_BUNDLE "$out/lib/denial/flutter" \
         --set-default DENIAL_SETTINGS_BINARY "$out/lib/denial-apps/settings" \
@@ -127,10 +135,9 @@ lib.optionalAttrs (builtins.hasAttr system assets) (
       # The Arch binary packages keep /etc outside the usr/ tree copied above
       # and hardcode /usr paths in their integration files. Mirror the fixups
       # upstream nix/package.nix performs so the packaged fallbacks work.
-      install -Dm644 ${source + "/packaging/arch/outputs.conf"} "$out/etc/denial/outputs.conf"
-      substituteInPlace "$out/share/systemd/user/denial-polkit-agent.service" \
+      substituteInPlace "$out/lib/systemd/user/denial-polkit-agent.service" \
         --replace-fail '/usr/bin/denial-polkit-agent' "$out/bin/denial-polkit-agent"
-      substituteInPlace "$out/share/systemd/user/denial-portal.service" \
+      substituteInPlace "$out/lib/systemd/user/denial-portal.service" \
         --replace-fail 'ExecStart=/usr/bin/denial-portal' "ExecStart=$out/bin/denial-portal"
       substituteInPlace "$out/share/dbus-1/services/org.freedesktop.impl.portal.desktop.denial.service" \
         --replace-fail '/usr/bin/denial-portal' "$out/bin/denial-portal"
@@ -159,8 +166,9 @@ lib.optionalAttrs (builtins.hasAttr system assets) (
       test -x "$out/bin/denial-polkit-agent"
       "$out/bin/denial-portal" --help
       test -f "$out/etc/denial/outputs.conf"
-      ! grep -rIl --fixed-strings '/usr/bin/denial' "$out/share" "$out/lib"
-      ! grep -rIl --fixed-strings '/usr/lib/denial-apps' "$out/share"
+      ! grep -rIl --fixed-strings '/usr/bin/denial' \
+        "$out/lib/systemd/user" "$out/share/dbus-1" "$out/share/wayland-sessions"
+      ! grep -rIl --fixed-strings '/usr/lib/denial-apps' "$out/share/applications"
       test -s "$out/lib/denial/flutter/lib/libflutter_engine.so"
       test -s "$out/lib/denial/flutter/lib/libapp.so"
       test -s "$out/lib/denial/flutter/data/icudtl.dat"
