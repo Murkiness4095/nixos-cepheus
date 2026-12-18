@@ -1,5 +1,5 @@
 name: build
-run-name: Build cepheus-${{ inputs.variant || 'tty' }}${{ (inputs.variant == 'denial' && inputs.gapps) && '-gapps' || '' }} (${{ github.ref_name }})
+run-name: Build cepheus-${{ inputs.variant || 'tty' }} (${{ github.ref_name }})
 
 on:
   push:
@@ -9,15 +9,10 @@ on:
   workflow_dispatch:
     inputs:
       variant:
-        description: Image variant
+        description: Image variant (denial = no GApps, denial-gapps = with Google Play/GApps)
         type: choice
-        options: [tty, denial]
+        options: [tty, denial, denial-gapps]
         default: tty
-      gapps:
-        description: Include Google apps (Droidloom GApps, denial variant only)
-        type: boolean
-        required: false
-        default: false
       username:
         description: Image login username
         required: false
@@ -28,7 +23,7 @@ on:
         default: cepheus
 
 concurrency:
-  group: build-${{ github.ref }}-${{ inputs.variant || 'tty' }}-${{ (inputs.variant == 'denial' && inputs.gapps) && 'gapps' || 'nogapps' }}
+  group: build-${{ github.ref }}-${{ inputs.variant || 'tty' }}
   cancel-in-progress: false
 
 jobs:
@@ -39,7 +34,6 @@ jobs:
       contents: read
     env:
       CEPHEUS_VARIANT: ${{ inputs.variant || 'tty' }}
-      CEPHEUS_GAPPS: ${{ (inputs.variant == 'denial' && inputs.gapps) && 'true' || 'false' }}
       FLAKE_DIR: ${{ github.workspace }}
       CEPHEUS_USERNAME: ${{ github.event.inputs.username || 'cepheus' }}
       CEPHEUS_PASSWORD: ${{ github.event.inputs.password || 'cepheus' }}
@@ -70,7 +64,7 @@ jobs:
 
       # No post-build hook. Only the explicit Denial push gets a token.
       - name: Build or restore Denial
-        if: github.event_name == 'workflow_dispatch' && inputs.variant == 'denial'
+        if: github.event_name == 'workflow_dispatch' && startsWith(inputs.variant, 'denial')
         run: |
           bash ci/cache.sh build denial
           cachix_out=$(nix build --impure --out-link "$RUNNER_TEMP/cachix-cli" --print-out-paths --expr \
@@ -79,7 +73,7 @@ jobs:
           echo "CACHIX_BIN=$cachix_out/bin/cachix" >> "$GITHUB_ENV"
 
       - name: Publish only Denial and its runtime closure
-        if: github.event_name == 'workflow_dispatch' && inputs.variant == 'denial'
+        if: github.event_name == 'workflow_dispatch' && startsWith(inputs.variant, 'denial')
         env:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
         run: |
@@ -150,6 +144,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
         with:
-          name: cepheus-${{ env.CEPHEUS_VARIANT }}${{ env.CEPHEUS_GAPPS == 'true' && '-gapps' || '' }}
+          name: cepheus-${{ env.CEPHEUS_VARIANT }}
           path: dist
           if-no-files-found: error
