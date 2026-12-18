@@ -12,7 +12,7 @@
 
   inputs = {
     cepheus-support = {
-      url = "github:Murkiness4095/linux-xiaomi-cepheus-uefi/5eb6480bd2a654e43b2d493aae0dbea2ca0b954e";
+      url = "github:Murkiness4095/linux-xiaomi-cepheus-uefi/main";
       flake = false;
     };
     denial-source = {
@@ -21,7 +21,7 @@
     };
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     cepheus-linux = {
-      url = "tarball+https://github.com/Murkiness4095/cepheus-linux/archive/0e17f928c435608b41f0c93d047ceae2edfc398a.tar.gz";
+      url = "github:Murkiness4095/cepheus-linux/main";
       flake = false;
     };
   };

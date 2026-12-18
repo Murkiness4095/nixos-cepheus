@@ -5,12 +5,16 @@
       "locked": {
         "lastModified": 1797516454,
         "narHash": "sha256-zsNkcplIJnllVjxnDknv63f160Cg9ZAEfqWLt08YjC0=",
-        "type": "tarball",
-        "url": "https://github.com/Murkiness4095/cepheus-linux/archive/0e17f928c435608b41f0c93d047ceae2edfc398a.tar.gz"
+        "owner": "Murkiness4095",
+        "repo": "cepheus-linux",
+        "rev": "0e17f928c435608b41f0c93d047ceae2edfc398a",
+        "type": "github"
       },
       "original": {
-        "type": "tarball",
-        "url": "https://github.com/Murkiness4095/cepheus-linux/archive/0e17f928c435608b41f0c93d047ceae2edfc398a.tar.gz"
+        "owner": "Murkiness4095",
+        "ref": "main",
+        "repo": "cepheus-linux",
+        "type": "github"
       }
     },
     "cepheus-support": {
@@ -25,8 +29,8 @@
       },
       "original": {
         "owner": "Murkiness4095",
+        "ref": "main",
         "repo": "linux-xiaomi-cepheus-uefi",
-        "rev": "5eb6480bd2a654e43b2d493aae0dbea2ca0b954e",
         "type": "github"
       }
     },
