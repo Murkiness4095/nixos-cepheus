@@ -1,5 +1,5 @@
 name: build
-run-name: Build cepheus-${{ inputs.variant || 'tty' }} (${{ github.ref_name }})
+run-name: Build cepheus-${{ inputs.variant || 'tty' }}${{ (inputs.variant == 'denial' && inputs.with_gapps && !inputs.without_gapps) && '-gapps' || '' }} (${{ github.ref_name }})
 
 on:
   push:
@@ -9,10 +9,20 @@ on:
   workflow_dispatch:
     inputs:
       variant:
-        description: Image variant (denial = no GApps, denial-gapps = with Google Play/GApps)
+        description: Image variant
         type: choice
-        options: [tty, denial, denial-gapps]
+        options: [tty, denial]
         default: tty
+      with_gapps:
+        description: "[denial] 带 GApps (Include GApps)"
+        type: boolean
+        required: false
+        default: false
+      without_gapps:
+        description: "[denial] 不带 GApps (Without GApps)"
+        type: boolean
+        required: false
+        default: true
       username:
         description: Image login username
         required: false
@@ -23,7 +33,7 @@ on:
         default: cepheus
 
 concurrency:
-  group: build-${{ github.ref }}-${{ inputs.variant || 'tty' }}
+  group: build-${{ github.ref }}-${{ inputs.variant || 'tty' }}-${{ (inputs.variant == 'denial' && inputs.with_gapps && !inputs.without_gapps) && 'gapps' || 'nogapps' }}
   cancel-in-progress: false
 
 jobs:
@@ -34,10 +44,19 @@ jobs:
       contents: read
     env:
       CEPHEUS_VARIANT: ${{ inputs.variant || 'tty' }}
+      CEPHEUS_GAPPS: ${{ (inputs.variant == 'denial' && inputs.with_gapps) && 'true' || 'false' }}
       FLAKE_DIR: ${{ github.workspace }}
       CEPHEUS_USERNAME: ${{ github.event.inputs.username || 'cepheus' }}
       CEPHEUS_PASSWORD: ${{ github.event.inputs.password || 'cepheus' }}
     steps:
+      - name: Validate GApps selection
+        if: github.event_name == 'workflow_dispatch' && inputs.variant == 'denial'
+        run: |
+          if [ "${{ inputs.with_gapps }}" = "${{ inputs.without_gapps }}" ]; then
+            echo "ERROR: Please check exactly one of '带 GApps' or '不带 GApps' when building denial." >&2
+            exit 1
+          fi
+
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -64,7 +83,7 @@ jobs:
 
       # No post-build hook. Only the explicit Denial push gets a token.
       - name: Build or restore Denial
-        if: github.event_name == 'workflow_dispatch' && startsWith(inputs.variant, 'denial')
+        if: github.event_name == 'workflow_dispatch' && inputs.variant == 'denial'
         run: |
           bash ci/cache.sh build denial
           cachix_out=$(nix build --impure --out-link "$RUNNER_TEMP/cachix-cli" --print-out-paths --expr \
@@ -73,7 +92,7 @@ jobs:
           echo "CACHIX_BIN=$cachix_out/bin/cachix" >> "$GITHUB_ENV"
 
       - name: Publish only Denial and its runtime closure
-        if: github.event_name == 'workflow_dispatch' && startsWith(inputs.variant, 'denial')
+        if: github.event_name == 'workflow_dispatch' && inputs.variant == 'denial'
         env:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
         run: |
@@ -144,6 +163,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
         with:
-          name: cepheus-${{ env.CEPHEUS_VARIANT }}
+          name: cepheus-${{ env.CEPHEUS_VARIANT }}${{ env.CEPHEUS_GAPPS == 'true' && '-gapps' || '' }}
           path: dist
           if-no-files-found: error
