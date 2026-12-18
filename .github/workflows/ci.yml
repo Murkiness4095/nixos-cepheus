@@ -14,12 +14,12 @@ on:
         options: [tty, denial]
         default: tty
       with_gapps:
-        description: "[denial] 带 GApps (Include GApps)"
+        description: "[droidloom] 带 GApps (Include GApps)"
         type: boolean
         required: false
         default: false
       without_gapps:
-        description: "[denial] 不带 GApps (Without GApps)"
+        description: "[droidloom] 不带 GApps (Without GApps)"
         type: boolean
         required: false
         default: true
