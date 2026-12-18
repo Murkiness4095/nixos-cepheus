@@ -9,7 +9,11 @@ let
   ucm = pkgs.callPackage ../../packages/alsa-ucm-cepheus.nix { inherit cepheusSupport; };
 in
 {
-  options.cepheus.audio.enable = lib.mkEnableOption "experimental Cepheus ALSA UCM and PipeWire";
+  options.cepheus.audio.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = "Enable Cepheus ALSA UCM and PipeWire audio configuration.";
+  };
   config = lib.mkIf config.cepheus.audio.enable {
     environment.sessionVariables.ALSA_CONFIG_UCM2 = "${ucm}";
     systemd.user.services.wireplumber.environment.ALSA_CONFIG_UCM2 = "${ucm}";

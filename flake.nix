@@ -1,6 +1,15 @@
 {
   description = "NixOS on the Xiaomi Mi 9 (cepheus, Qualcomm SM8150) with UEFI";
 
+  # Lets a device rebuild pull kernel and Denial closures from the project
+  # cache without configuring substituters by hand first.
+  nixConfig = {
+    extra-substituters = [ "https://nixos-cepheus.cachix.org" ];
+    extra-trusted-public-keys = [
+      "nixos-cepheus.cachix.org-1:8Z01xtGR5mKaLCgQO64CetT/YeY4fesbwwx4qYNRUIE="
+    ];
+  };
+
   inputs = {
     cepheus-support = {
       url = "github:Murkiness4095/linux-xiaomi-cepheus-uefi/5eb6480bd2a654e43b2d493aae0dbea2ca0b954e";

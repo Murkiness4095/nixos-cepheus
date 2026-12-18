@@ -1,6 +1,7 @@
 { lib, ... }:
 {
   imports = [
+    ./cache.nix
     ./kernel.nix
     ./boot.nix
     ./tmpfs-root.nix
