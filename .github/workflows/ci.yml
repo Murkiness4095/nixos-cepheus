@@ -68,7 +68,7 @@ jobs:
         run: |
           bash ci/cache.sh build denial
           nix build --impure --out-link cachix-cli --expr \
-            '(builtins.getFlake (builtins.getEnv "FLAKE_DIR")).inputs.nixpkgs.legacyPackages.aarch64-linux.cachix'
+            '(builtins.getFlake (builtins.getEnv "FLAKE_DIR")).inputs.nixpkgs.legacyPackages.aarch64-linux.cachix.bin'
 
       - name: Publish only Denial and its runtime closure
         if: github.event_name == 'workflow_dispatch' && inputs.variant == 'denial'
