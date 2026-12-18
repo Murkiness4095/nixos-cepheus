@@ -30,6 +30,9 @@
       default = "512M";
       description = "Size of the generated ESP image.";
     };
+  };
 
+  config = {
+    services.upower.enable = lib.mkDefault true;
   };
 }
