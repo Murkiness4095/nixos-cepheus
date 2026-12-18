@@ -98,14 +98,16 @@ lib.optionalAttrs (builtins.hasAttr system assets) (
         chmod -R u+w "$out/share"
       fi
       wrapProgram "$out/bin/deniald" \
-        --set DENIAL_FLUTTER_BUNDLE "$out/lib/denial/flutter" \
-        --set DENIAL_SETTINGS_BINARY "$out/lib/denial-apps/settings" \
-        --set DENIAL_POLKIT_AGENT_BINARY "$out/lib/denial-apps/polkit" \
-        --set DENIAL_PORTAL_BINARY "$out/bin/denial-portal"
+        --set-default DENIAL_FLUTTER_BUNDLE "$out/lib/denial/flutter" \
+        --set-default DENIAL_SETTINGS_BINARY "$out/lib/denial-apps/settings" \
+        --set-default DENIAL_POLKIT_AGENT_BINARY "$out/lib/denial-apps/polkit" \
+        --set-default DENIAL_PORTAL_BINARY "$out/bin/denial-portal"
       wrapProgram "$out/bin/denial-portal" \
         --add-flags "--dialog $out/lib/denial-apps/polkit"
       for application in settings polkit; do
         wrapProgram "$out/lib/denial-apps/$application" \
+        --unset VK_DRIVER_FILES \
+        --unset VK_ICD_FILENAMES \
         --prefix LD_LIBRARY_PATH : ${
           lib.makeLibraryPath [
             pkgs.fontconfig

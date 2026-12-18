@@ -21,10 +21,6 @@ let
       };
     }
   );
-  denialSettingsVk = pkgs.writeShellScript "denial-settings-vk" ''
-    unset VK_DRIVER_FILES VK_ICD_FILENAMES
-    exec ${config.programs.denial.package}/bin/denial-settings "$@"
-  '';
   useFcitx =
     pkgs.stdenv.hostPlatform.isAarch64
     && config.programs.denial.enable
@@ -46,13 +42,13 @@ in
       # Workaround for https://github.com/denialwm/denial/issues/455:
       # Stagecraft + Impeller Vulkan triggers a6xx GPU faults and SIGABRT on Adreno 640.
       # Mask Vulkan ICD for Denial only so it falls back to hardware Freedreno FD640 GLES 3.2.
-      # Keep Vulkan unmasked for denial-settings, which requires Vulkan to create its surface.
+      # packages/denial.nix unsets VK_DRIVER_FILES/VK_ICD_FILENAMES on denial-apps/*
+      # so Settings (and Polkit) keep Vulkan regardless of launch path.
       environment.etc."denial/session.conf".text = lib.mkAfter (
         ''
           DENIAL_SHELL_PROFILE=mobile
           export VK_DRIVER_FILES=${noVkIcd}
           export VK_ICD_FILENAMES=${noVkIcd}
-          export DENIAL_SETTINGS_BINARY=${denialSettingsVk}
         ''
         + lib.optionalString useFcitx ''
           export GTK_IM_MODULE=fcitx

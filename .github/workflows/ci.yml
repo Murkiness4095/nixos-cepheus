@@ -67,8 +67,10 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.variant == 'denial'
         run: |
           bash ci/cache.sh build denial
-          nix build --impure --out-link cachix-cli --expr \
-            '(builtins.getFlake (builtins.getEnv "FLAKE_DIR")).inputs.nixpkgs.legacyPackages.aarch64-linux.cachix.bin'
+          cachix_out=$(nix build --impure --out-link "$RUNNER_TEMP/cachix-cli" --print-out-paths --expr \
+            '(builtins.getFlake (builtins.getEnv "FLAKE_DIR")).inputs.nixpkgs.legacyPackages.aarch64-linux.cachix.bin')
+          test -x "$cachix_out/bin/cachix"
+          echo "CACHIX_BIN=$cachix_out/bin/cachix" >> "$GITHUB_ENV"
 
       - name: Publish only Denial and its runtime closure
         if: github.event_name == 'workflow_dispatch' && inputs.variant == 'denial'
@@ -78,7 +80,7 @@ jobs:
           : "${CACHIX_AUTH_TOKEN:?Missing Cachix token for Denial}"
           path=$(jq -er '.denial.path' "$RUNNER_TEMP/cepheus-plan.json")
           test "$(realpath result-denial)" = "$path"
-          ./cachix-cli/bin/cachix push nixos-cepheus "$path"
+          "$CACHIX_BIN" push nixos-cepheus "$path"
           nix store verify --store https://nixos-cepheus.cachix.org --no-contents --sigs-needed 1 "$path"
 
       - name: Kernel and modules
