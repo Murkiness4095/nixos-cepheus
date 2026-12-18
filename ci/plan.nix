@@ -16,7 +16,7 @@ let
   ) image.modulesClosure.rootModules;
   stages =
     image
-    // lib.optionalAttrs (lib.hasPrefix "denial" (builtins.getEnv "CEPHEUS_VARIANT")) {
+    // lib.optionalAttrs (builtins.getEnv "CEPHEUS_VARIANT" == "denial") {
       denial = flake.packages.aarch64-linux.denial;
     };
 in

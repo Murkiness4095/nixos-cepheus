@@ -4,14 +4,15 @@
 
 ## 构建和下载
 
-[build 工作流](../.github/workflows/ci.yml) 使用 ARM64 runner。推送到 `main` 默认构建 TTY，仅改 Markdown 或 `examples/` 时跳过。手动运行可选择 `tty` 或 `denial`。两种镜像的并发组独立，`cancel-in-progress` 为 `false`。PR 只做检查。
+[build 工作流](../.github/workflows/ci.yml) 使用 ARM64 runner。推送到 `main` 默认构建 TTY，仅改 Markdown 或 `examples/` 时跳过。手动运行可选择 `tty` 或 `denial`；构建 `denial` 时需通过 `[droidloom] 带 GApps`（`with_gapps`）或 `[droidloom] 不带 GApps`（`without_gapps`，默认）二选一指定 Droidloom 是否包含 GApps。各变体的并发组独立，`cancel-in-progress` 为 `false`。PR 只做检查。
 
 ```sh
 gh workflow run ci.yml --ref main -f variant=tty
 gh workflow run ci.yml --ref main -f variant=denial
+gh workflow run ci.yml --ref main -f variant=denial -f with_gapps=true -f without_gapps=false
 ```
 
-从对应运行的 Artifacts 下载 `cepheus-tty` 或 `cepheus-denial`，解压后执行 `sha256sum -c SHA256SUMS`。`rootfs.img` 是 ext4 根文件系统，`esp.img` 包含 systemd-boot、内核、设备树和 initrd，`Image` 是单独留档的内核。请使用同一次构建的配套文件。Mu UEFI 单独取得，见[启动记录](boot.md)。
+从对应运行的 Artifacts 下载 `cepheus-tty`、`cepheus-denial` 或 `cepheus-denial-gapps`，解压后执行 `sha256sum -c SHA256SUMS`。`rootfs.img` 是 ext4 根文件系统，`esp.img` 包含 systemd-boot、内核、设备树和 initrd，`Image` 是单独留档的内核。请使用同一次构建的配套文件。Mu UEFI 单独取得，见[启动记录](boot.md)。
 
 镜像默认用户名和密码均为 `cepheus`，手动触发时可覆盖。测试账号有免密 sudo。密码可能出现在 Nix store、构建缓存和镜像中，请勿传入个人密码。
 

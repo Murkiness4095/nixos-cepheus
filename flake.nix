@@ -70,7 +70,6 @@
           variants = {
             tty = if nativeTty then native else cross;
             denial = if gapps then denialGapps else denial;
-            "denial-gapps" = denialGapps;
           };
           cfg = variants.${variant}.extendModules {
             modules = [
