@@ -7,11 +7,10 @@
       flake = false;
     };
     denial-source = {
-      url = "github:denialwm/denial/6fb3be1a009c6745b833e2556abc64f16e13efd5";
+      url = "github:denialwm/denial/v0.7.4";
       flake = false;
     };
-    # Pinned to nixos-unstable@0e38b80e89954d74990f056730ca713b6d95cdd6
-    nixpkgs.url = "tarball+https://github.com/NixOS/nixpkgs/archive/0e38b80e89954d74990f056730ca713b6d95cdd6.tar.gz";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     cepheus-linux = {
       url = "tarball+https://github.com/Murkiness4095/cepheus-linux/archive/0e17f928c435608b41f0c93d047ceae2edfc398a.tar.gz";
       flake = false;

@@ -89,7 +89,9 @@ lib.optionalAttrs (builtins.hasAttr system assets) (
       cp -a stage-engine/usr/* "$out/"
       rm -f "$out/bin/deniald" "$out/bin/denial-portal"
       cp -a "${compositor}/bin/." "$out/bin/"
-      cp -a "${compositor}/share/." "$out/share/"
+      if [ -d "${compositor}/share" ]; then
+        cp -a "${compositor}/share/." "$out/share/"
+      fi
       wrapProgram "$out/bin/deniald" \
         --set DENIAL_FLUTTER_BUNDLE "$out/lib/denial/flutter" \
         --set DENIAL_SETTINGS_BINARY "$out/lib/denial-apps/settings" \
