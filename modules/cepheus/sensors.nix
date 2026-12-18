@@ -40,7 +40,11 @@ in
   systemd.services."hexagonrpcd-sdsp" = {
     wantedBy = [ "multi-user.target" ];
     serviceConfig = {
-      ExecStart = lib.mkForce "${pkgs.hexagonrpc}/bin/hexagonrpcd -f /dev/fastrpc-sdsp -d sdsp -s -R ${sensorData}/share/qcom/cepheus";
+      # Clear ExecStart= from hexagonrpc's packaged unit before overriding it.
+      ExecStart = [
+        ""
+        "${pkgs.hexagonrpc}/bin/hexagonrpcd -f /dev/fastrpc-sdsp -d sdsp -s -R ${sensorData}/share/qcom/cepheus"
+      ];
       Restart = "always";
       RestartSec = "3";
     };
