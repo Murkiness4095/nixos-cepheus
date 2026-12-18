@@ -6,9 +6,9 @@
       url = "github:Murkiness4095/linux-xiaomi-cepheus-uefi/5eb6480bd2a654e43b2d493aae0dbea2ca0b954e";
       flake = false;
     };
-    nix-packages = {
-      url = "github:Murkiness4095/nix-packages/edb0f604fc42e3f5a129f410a86432af0796aa70";
-      inputs.nixpkgs.follows = "nixpkgs";
+    denial-source = {
+      url = "github:denialwm/denial/6fb3be1a009c6745b833e2556abc64f16e13efd5";
+      flake = false;
     };
     # Pinned to nixos-unstable@0e38b80e89954d74990f056730ca713b6d95cdd6
     nixpkgs.url = "tarball+https://github.com/NixOS/nixpkgs/archive/0e38b80e89954d74990f056730ca713b6d95cdd6.tar.gz";
@@ -86,7 +86,7 @@
       };
       nixosConfigurations.cepheus-base = base;
       nixosConfigurations.cepheus = native;
-      nixosModules.denial = import ./modules/denial.nix { inherit (inputs) nix-packages; };
+      nixosModules.denial = import ./modules/denial.nix { inherit (inputs) denial-source; };
       nixosConfigurations.cepheus-denial = denial;
       packages.aarch64-linux.denial = denial.config.programs.denial.package;
 
