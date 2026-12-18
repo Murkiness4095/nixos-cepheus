@@ -124,6 +124,22 @@ lib.optionalAttrs (builtins.hasAttr system assets) (
             pkgs.xwayland
           ]
         }
+      # The Arch binary packages keep /etc outside the usr/ tree copied above
+      # and hardcode /usr paths in their integration files. Mirror the fixups
+      # upstream nix/package.nix performs so the packaged fallbacks work.
+      install -Dm644 ${source + "/packaging/arch/outputs.conf"} "$out/etc/denial/outputs.conf"
+      substituteInPlace "$out/share/systemd/user/denial-polkit-agent.service" \
+        --replace-fail '/usr/bin/denial-polkit-agent' "$out/bin/denial-polkit-agent"
+      substituteInPlace "$out/share/systemd/user/denial-portal.service" \
+        --replace-fail 'ExecStart=/usr/bin/denial-portal' "ExecStart=$out/bin/denial-portal"
+      substituteInPlace "$out/share/dbus-1/services/org.freedesktop.impl.portal.desktop.denial.service" \
+        --replace-fail '/usr/bin/denial-portal' "$out/bin/denial-portal"
+      substituteInPlace "$out/share/wayland-sessions/denial.desktop" \
+        --replace-fail '/usr/bin/denial-session' "$out/bin/denial-session"
+      substituteInPlace "$out/share/applications/org.denialwm.Settings.desktop" \
+        --replace-fail '/usr/lib/denial-apps/settings' "$out/lib/denial-apps/settings"
+      substituteInPlace "$out/share/applications/org.denialwm.Welcome.desktop" \
+        --replace-fail '/usr/lib/denial-apps/settings' "$out/lib/denial-apps/settings"
       runHook postInstall
     '';
 
@@ -142,6 +158,9 @@ lib.optionalAttrs (builtins.hasAttr system assets) (
       test -x "$out/bin/denial-settings"
       test -x "$out/bin/denial-polkit-agent"
       "$out/bin/denial-portal" --help
+      test -f "$out/etc/denial/outputs.conf"
+      ! grep -rIl --fixed-strings '/usr/bin/denial' "$out/share" "$out/lib"
+      ! grep -rIl --fixed-strings '/usr/lib/denial-apps' "$out/share"
       test -s "$out/lib/denial/flutter/lib/libflutter_engine.so"
       test -s "$out/lib/denial/flutter/lib/libapp.so"
       test -s "$out/lib/denial/flutter/data/icudtl.dat"
