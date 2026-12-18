@@ -18,4 +18,12 @@ runCommand "alsa-ucm-cepheus" { } ''
   substituteInPlace "$out/xiaomi/cepheus/HiFi.conf" \
     --replace-fail 'TQ "HiFi"' $'TQ "HiFi"\n\t}\n\tEnableSequence [\n\t\tcset "name=\x27QUAT_MI2S_RX Audio Mixer MultiMedia1\x27 1"\n\t]\n\tDisableSequence [\n\t\tcset "name=\x27QUAT_MI2S_RX Audio Mixer MultiMedia1\x27 0"\n\t' \
     --replace-fail 'SLIMBUS_5_TX' 'SLIMBUS_0_TX'
+
+  # The CS35L41 speaker amp comes up at 0 dB: drive the analogue stage to its
+  # 15/20 setting and the digital stage to the level the port was tuned with.
+  # ASP is the default PCM source but is set explicitly so the DSP1 firmware
+  # is never loaded (it fails with -110 on this device).
+  substituteInPlace "$out/xiaomi/cepheus/HiFi.conf" \
+    --replace-fail $'SectionDevice."Speaker" {\n\tComment "Internal Speaker"\n\n\tEnableSequence [\n\t\tcset "name=\x27QUAT_MI2S_RX Audio Mixer MultiMedia1\x27 1"\n\t]' \
+    $'SectionDevice."Speaker" {\n\tComment "Internal Speaker"\n\n\tEnableSequence [\n\t\tcset "name=\x27QUAT_MI2S_RX Audio Mixer MultiMedia1\x27 1"\n\t\tcset "name=\x27Speaker PCM Source\x27 \x27ASP\x27"\n\t\tcset "name=\x27Speaker Digital PCM Volume\x27 817"\n\t\tcset "name=\x27Speaker Analog PCM Volume\x27 15"\n\t]'
 ''
