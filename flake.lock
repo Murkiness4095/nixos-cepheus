@@ -3,11 +3,11 @@
     "cepheus-linux": {
       "flake": false,
       "locked": {
-        "lastModified": 1797696733,
-        "narHash": "sha256-ErdVRVYft4v0GPFx0+l2ia7pAD6peSAb5W1K+eVBmIM=",
+        "lastModified": 1797702871,
+        "narHash": "sha256-oKBINhFmTusYcE9BYZ0DFZNg58T/6B9G0vvXGC2wGwQ=",
         "owner": "Murkiness4095",
         "repo": "cepheus-linux",
-        "rev": "b0e69ee1b94bfab5e08c3d571ee2fe974585f2e9",
+        "rev": "8b895285f6465f9a4ba0f51c482693817e2c4f93",
         "type": "github"
       },
       "original": {
