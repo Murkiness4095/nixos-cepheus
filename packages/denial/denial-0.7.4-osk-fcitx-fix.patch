@@ -1,7 +1,7 @@
-diff --git a/compositor/src/bin/deniald/fcitx_keyboard.rs b/compositor/src/bin/deniald/fcitx_keyboard.rs
+diff --git a/src/bin/deniald/fcitx_keyboard.rs b/src/bin/deniald/fcitx_keyboard.rs
 index afc7211f..b1135121 100644
---- a/compositor/src/bin/deniald/fcitx_keyboard.rs
-+++ b/compositor/src/bin/deniald/fcitx_keyboard.rs
+--- a/src/bin/deniald/fcitx_keyboard.rs
++++ b/src/bin/deniald/fcitx_keyboard.rs
 @@ -224,6 +224,31 @@ impl FcitxKeyboard {
              .is_some_and(|shared| shared.routes.load(Ordering::Acquire))
      }
@@ -34,10 +34,10 @@ index afc7211f..b1135121 100644
      /// The layout fcitx reads the shell keyboard's keys in by keycode, or
      /// none when it takes their keysyms.
      pub(super) fn key_layout(&self) -> Option<KeyLayout> {
-diff --git a/compositor/src/bin/deniald/wayland_frontend/input.rs b/compositor/src/bin/deniald/wayland_frontend/input.rs
+diff --git a/src/bin/deniald/wayland_frontend/input.rs b/src/bin/deniald/wayland_frontend/input.rs
 index a8c5e679..63c546e6 100644
---- a/compositor/src/bin/deniald/wayland_frontend/input.rs
-+++ b/compositor/src/bin/deniald/wayland_frontend/input.rs
+--- a/src/bin/deniald/wayland_frontend/input.rs
++++ b/src/bin/deniald/wayland_frontend/input.rs
 @@ -766,16 +766,27 @@ pub(crate) fn dispatch_shell_keyboard(
          }
          super::super::wire::KeyboardCommand::Key { key, ctrl, phase } => {
@@ -67,10 +67,10 @@ index a8c5e679..63c546e6 100644
                  && fcitx::takes_keys(state)
                  && let Some(delivered) =
                      fcitx::press_key(state, &keyboard, key, *ctrl, phase, time)
-diff --git a/compositor/src/bin/deniald/wayland_frontend/input/fcitx.rs b/compositor/src/bin/deniald/wayland_frontend/input/fcitx.rs
+diff --git a/src/bin/deniald/wayland_frontend/input/fcitx.rs b/src/bin/deniald/wayland_frontend/input/fcitx.rs
 index 845f5e58..3440b466 100644
---- a/compositor/src/bin/deniald/wayland_frontend/input/fcitx.rs
-+++ b/compositor/src/bin/deniald/wayland_frontend/input/fcitx.rs
+--- a/src/bin/deniald/wayland_frontend/input/fcitx.rs
++++ b/src/bin/deniald/wayland_frontend/input/fcitx.rs
 @@ -15,8 +15,20 @@ use crate::wire::KeyboardKeyPhase;
  const LEFT_SHIFT: u32 = 42;
  
@@ -93,10 +93,10 @@ index 845f5e58..3440b466 100644
  }
  
  /// Types `text` through fcitx; what no key of the layout types is committed
-diff --git a/compositor/src/bin/deniald/wayland_frontend/input_method.rs b/compositor/src/bin/deniald/wayland_frontend/input_method.rs
+diff --git a/src/bin/deniald/wayland_frontend/input_method.rs b/src/bin/deniald/wayland_frontend/input_method.rs
 index c7299e1b..fda6cd2f 100644
---- a/compositor/src/bin/deniald/wayland_frontend/input_method.rs
-+++ b/compositor/src/bin/deniald/wayland_frontend/input_method.rs
+--- a/src/bin/deniald/wayland_frontend/input_method.rs
++++ b/src/bin/deniald/wayland_frontend/input_method.rs
 @@ -1030,24 +1030,29 @@ impl Dispatch<ZwpVirtualKeyboardV1, VirtualKeyboardUserData> for RuntimeState {
                  }) else {
                      return;
@@ -133,10 +133,10 @@ index c7299e1b..fda6cd2f 100644
                      InputTime::now()
                  } else {
                      InputTime::from_millis(time)
-diff --git a/compositor/src/bin/deniald/wayland_frontend/input_method/companion_keys.rs b/compositor/src/bin/deniald/wayland_frontend/input_method/companion_keys.rs
+diff --git a/src/bin/deniald/wayland_frontend/input_method/companion_keys.rs b/src/bin/deniald/wayland_frontend/input_method/companion_keys.rs
 index 06c4d1dc..193cc52c 100644
---- a/compositor/src/bin/deniald/wayland_frontend/input_method/companion_keys.rs
-+++ b/compositor/src/bin/deniald/wayland_frontend/input_method/companion_keys.rs
+--- a/src/bin/deniald/wayland_frontend/input_method/companion_keys.rs
++++ b/src/bin/deniald/wayland_frontend/input_method/companion_keys.rs
 @@ -64,6 +64,14 @@ impl CompanionKeys {
          }
      }
@@ -152,10 +152,10 @@ index 06c4d1dc..193cc52c 100644
      pub(super) fn release(&mut self, keycode: u32) -> CompanionKey {
          if let Some(at) = self.held.iter().position(|held| held.keycode == keycode) {
              let held = self.held.swap_remove(at);
-diff --git a/compositor/src/bin/deniald/wayland_frontend/text_input.rs b/compositor/src/bin/deniald/wayland_frontend/text_input.rs
+diff --git a/src/bin/deniald/wayland_frontend/text_input.rs b/src/bin/deniald/wayland_frontend/text_input.rs
 index b9d68e00..a858ce5b 100644
---- a/compositor/src/bin/deniald/wayland_frontend/text_input.rs
-+++ b/compositor/src/bin/deniald/wayland_frontend/text_input.rs
+--- a/src/bin/deniald/wayland_frontend/text_input.rs
++++ b/src/bin/deniald/wayland_frontend/text_input.rs
 @@ -1353,8 +1353,11 @@ impl WaylandFrontend {
      /// Performs the focused editor's Enter action when it declares one, or
      /// commits a line break in a multi-line editor. Returns `None` when the
