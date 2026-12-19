@@ -142,6 +142,8 @@ lib.optionalAttrs (builtins.hasAttr system assets) (
       # The Arch binary packages keep /etc outside the usr/ tree copied above
       # and hardcode /usr paths in their integration files. Mirror the fixups
       # upstream nix/package.nix performs so the packaged fallbacks work.
+      substituteInPlace "$out/lib/systemd/system/denial-protect@.service" \
+        --replace-fail '/usr/lib/denial/denial-protect-session' "$out/lib/denial/denial-protect-session"
       substituteInPlace "$out/lib/systemd/user/denial-polkit-agent.service" \
         --replace-fail '/usr/bin/denial-polkit-agent' "$out/bin/denial-polkit-agent"
       substituteInPlace "$out/lib/systemd/user/denial-portal.service" \
