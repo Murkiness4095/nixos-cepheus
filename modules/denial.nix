@@ -26,6 +26,38 @@ let
     && config.programs.denial.enable
     && config.i18n.inputMethod.enable
     && config.i18n.inputMethod.type == "fcitx5";
+  fcitx5WaylandImInit = pkgs.writeShellScript "fcitx5-waylandim-init" ''
+    conf_dir="''${XDG_CONFIG_HOME:-$HOME/.config}/fcitx5/conf"
+    conf_file="$conf_dir/waylandim.conf"
+    if [ ! -e "$conf_file" ]; then
+      mkdir -p "$conf_dir"
+      cat > "$conf_file" <<'EOF'
+DetectApplication=True
+PreferKeyEvent=True
+PersistentVirtualKeyboard=True
+EOF
+    fi
+  '';
+  droidloomImeSetup = pkgs.writeShellScript "droidloom-ime-setup" ''
+    set -eu
+    ${config.programs.droidloom.package}/bin/droidloomctl wait >/dev/null 2>&1 || true
+    adb_bin="${pkgs.android-tools}/bin/adb"
+    target="10.177.0.2:5555"
+    for _ in $(seq 1 30); do
+      if "$adb_bin" -s "$target" get-state >/dev/null 2>&1; then
+        break
+      fi
+      "$adb_bin" connect "$target" >/dev/null 2>&1 || true
+      sleep 1
+    done
+    "$adb_bin" -s "$target" shell sh -c '
+      set -e
+      cmd package disable-user --user 0 com.android.inputmethod.latin >/dev/null 2>&1 || true
+      cmd input_method ime enable com.android.droidloom.ime/.HostInputMethod >/dev/null 2>&1 || true
+      cmd input_method ime set com.android.droidloom.ime/.HostInputMethod >/dev/null 2>&1 || true
+      cmd settings put secure show_ime_with_hard_keyboard 1 >/dev/null 2>&1 || true
+    ' || true
+  '';
 in
 {
   imports = [
@@ -42,6 +74,19 @@ in
       programs.droidloom.enable = lib.mkDefault true;
       hardware.graphics.enable = lib.mkDefault true;
       services.libinput.enable = lib.mkDefault true;
+
+      i18n.inputMethod = lib.mkIf pkgs.stdenv.hostPlatform.isAarch64 {
+        enable = lib.mkDefault true;
+        type = lib.mkDefault "fcitx5";
+        fcitx5 = {
+          waylandFrontend = lib.mkDefault true;
+          addons = lib.mkDefault (with pkgs; [
+            fcitx5-rime
+            fcitx5-gtk
+            libsForQt5.fcitx5-qt
+          ]);
+        };
+      };
 
       # Workaround for https://github.com/denialwm/denial/issues/455:
       # Stagecraft + Impeller Vulkan triggers a6xx GPU faults and SIGABRT on Adreno 640.
@@ -66,8 +111,23 @@ in
         wantedBy = [ "denial-session.target" ];
         partOf = [ "denial-session.target" ];
         serviceConfig = {
+          ExecStartPre = fcitx5WaylandImInit;
           ExecStart = "${config.i18n.inputMethod.package}/bin/fcitx5 --replace";
           Restart = "on-failure";
+        };
+      };
+
+      # Ensure Droidloom's Android IME bridge is active even if the container's
+      # boot-time droidloom-ime-setup raced or was skipped on first boot.
+      systemd.user.services.droidloom-ime-setup = lib.mkIf (config.programs.droidloom.enable && useFcitx) {
+        description = "Configure Droidloom Android host IME bridge";
+        after = [ "droidloom.service" ];
+        partOf = [ "droidloom.service" ];
+        wantedBy = [ "droidloom.service" ];
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+          ExecStart = droidloomImeSetup;
         };
       };
 

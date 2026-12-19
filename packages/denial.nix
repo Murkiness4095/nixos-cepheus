@@ -48,6 +48,13 @@ lib.optionalAttrs (builtins.hasAttr system assets) (
       inherit version;
       buildIdentity = version;
     }).overrideAttrs (old: {
+      # Fix OSK + fcitx5 in Droidloom (https://github.com/denialwm/denial/issues/436):
+      # bypass fcitx for plain keyboard-* layouts, modifiers, Ctrl/Alt shortcuts,
+      # and non-character control keys when not composing; stamp shell-originated
+      # handed-back keys with InputTime::now() so Android does not drop them as stale.
+      patches = (old.patches or [ ]) ++ [
+        ./denial/denial-0.7.4-osk-fcitx-fix.patch
+      ];
       meta = (old.meta or { }) // {
         platforms = [ "x86_64-linux" "aarch64-linux" ];
       };

@@ -1,0 +1,172 @@
+diff --git a/compositor/src/bin/deniald/fcitx_keyboard.rs b/compositor/src/bin/deniald/fcitx_keyboard.rs
+index afc7211f..b1135121 100644
+--- a/compositor/src/bin/deniald/fcitx_keyboard.rs
++++ b/compositor/src/bin/deniald/fcitx_keyboard.rs
+@@ -224,6 +224,31 @@ impl FcitxKeyboard {
+             .is_some_and(|shared| shared.routes.load(Ordering::Acquire))
+     }
+ 
++    /// Whether fcitx currently has active preedit text or candidate entries.
++    pub(super) fn is_composing(&self) -> bool {
++        let Some(shared) = self.shared.as_ref() else {
++            return false;
++        };
++        let snapshot = shared
++            .snapshot
++            .lock()
++            .unwrap_or_else(PoisonError::into_inner);
++        !snapshot.1.preedit.is_empty() || !snapshot.1.candidates.is_empty()
++    }
++
++    /// Whether fcitx's active input method is a plain XKB keyboard passthrough
++    /// layout (such as `keyboard-us`) rather than a composing engine.
++    pub(super) fn is_plain_keyboard(&self) -> bool {
++        let Some(shared) = self.shared.as_ref() else {
++            return false;
++        };
++        let snapshot = shared
++            .snapshot
++            .lock()
++            .unwrap_or_else(PoisonError::into_inner);
++        snapshot.1.current.starts_with("keyboard-")
++    }
++
+     /// The layout fcitx reads the shell keyboard's keys in by keycode, or
+     /// none when it takes their keysyms.
+     pub(super) fn key_layout(&self) -> Option<KeyLayout> {
+diff --git a/compositor/src/bin/deniald/wayland_frontend/input.rs b/compositor/src/bin/deniald/wayland_frontend/input.rs
+index a8c5e679..63c546e6 100644
+--- a/compositor/src/bin/deniald/wayland_frontend/input.rs
++++ b/compositor/src/bin/deniald/wayland_frontend/input.rs
+@@ -766,16 +766,27 @@ pub(crate) fn dispatch_shell_keyboard(
+         }
+         super::super::wire::KeyboardCommand::Key { key, ctrl, phase } => {
+             let bypass_editor = key == "Super" || state.native_escape_shortcut.super_held();
++            let composing = fcitx::is_composing(state);
+             if !bypass_editor
+                 && matches!(key.as_str(), "Return" | "Enter")
+                 && !*ctrl
+                 && matches!(phase, super::super::wire::KeyboardKeyPhase::Tap)
+                 && !keyboard.modifier_state().alt
+-                && let Some(delivered) = state.frontend_mut().perform_shell_keyboard_enter()
++                && let Some(delivered) = state.frontend_mut().perform_shell_keyboard_enter(composing)
+             {
+                 return delivered;
+             }
++            let modifiers = keyboard.modifier_state();
++            let bypass_fcitx = *ctrl
++                || modifiers.ctrl
++                || modifiers.alt
++                || matches!(
++                    key.as_str(),
++                    "Alt" | "Alt_L" | "Control" | "Control_L" | "Ctrl" | "Shift" | "Shift_L"
++                )
++                || (!composing && shell_key_character(key).is_none());
+             if !bypass_editor
++                && !bypass_fcitx
+                 && fcitx::takes_keys(state)
+                 && let Some(delivered) =
+                     fcitx::press_key(state, &keyboard, key, *ctrl, phase, time)
+diff --git a/compositor/src/bin/deniald/wayland_frontend/input/fcitx.rs b/compositor/src/bin/deniald/wayland_frontend/input/fcitx.rs
+index 845f5e58..3440b466 100644
+--- a/compositor/src/bin/deniald/wayland_frontend/input/fcitx.rs
++++ b/compositor/src/bin/deniald/wayland_frontend/input/fcitx.rs
+@@ -15,8 +15,20 @@ use crate::wire::KeyboardKeyPhase;
+ const LEFT_SHIFT: u32 = 42;
+ 
+ /// fcitx serves the focused editor and takes the shell keyboard's keys.
++///
++/// Plain keyboard passthrough methods (`keyboard-*`, such as `keyboard-us`) do
++/// not compose text; bypassing fcitx for them preserves real Shift/Ctrl key
++/// transitions (needed by Droidloom/Android InputFlinger) and avoids fcitx's
++/// VirtualKeyboardBackend1 timing and stale-timestamp bugs.
+ pub(super) fn takes_keys(state: &RuntimeState) -> bool {
+-    state.fcitx_keyboard.routes_keys() && state.frontend().serves_external_input_method()
++    state.fcitx_keyboard.routes_keys()
++        && !state.fcitx_keyboard.is_plain_keyboard()
++        && state.frontend().serves_external_input_method()
++}
++
++/// Whether fcitx is actively composing text (preedit or candidates visible).
++pub(super) fn is_composing(state: &RuntimeState) -> bool {
++    takes_keys(state) && state.fcitx_keyboard.is_composing()
+ }
+ 
+ /// Types `text` through fcitx; what no key of the layout types is committed
+diff --git a/compositor/src/bin/deniald/wayland_frontend/input_method.rs b/compositor/src/bin/deniald/wayland_frontend/input_method.rs
+index c7299e1b..fda6cd2f 100644
+--- a/compositor/src/bin/deniald/wayland_frontend/input_method.rs
++++ b/compositor/src/bin/deniald/wayland_frontend/input_method.rs
+@@ -1030,24 +1030,29 @@ impl Dispatch<ZwpVirtualKeyboardV1, VirtualKeyboardUserData> for RuntimeState {
+                 }) else {
+                     return;
+                 };
+-                let action = {
++                let (action, from_shell) = {
+                     let mut companion = data
+                         .companion
+                         .lock()
+                         .unwrap_or_else(PoisonError::into_inner);
+                     match key_state {
+                         KeyState::Pressed => {
+-                            companion.press(key, state.fcitx_keyboard.handed_back(key))
++                            let sent = state.fcitx_keyboard.handed_back(key);
++                            (companion.press(key, sent), sent.is_some())
++                        }
++                        KeyState::Released => {
++                            let from_shell = companion.is_held_shell(key);
++                            (companion.release(key), from_shell)
+                         }
+-                        KeyState::Released => companion.release(key),
+                     }
+                 };
+                 let CompanionKey::Forward { mask, restore } = action else {
+                     return;
+                 };
+-                // fcitx stamps the keys it hands back 0, which Android
+-                // takes for a stale event.
+-                let time = if time == 0 {
++                // fcitx stamps keys handed back from VirtualKeyboardBackend1
++                // with its last grabbed physical key timestamp (0 initially,
++                // stale thereafter), so always stamp shell-originated keys now.
++                let time = if time == 0 || from_shell {
+                     InputTime::now()
+                 } else {
+                     InputTime::from_millis(time)
+diff --git a/compositor/src/bin/deniald/wayland_frontend/input_method/companion_keys.rs b/compositor/src/bin/deniald/wayland_frontend/input_method/companion_keys.rs
+index 06c4d1dc..193cc52c 100644
+--- a/compositor/src/bin/deniald/wayland_frontend/input_method/companion_keys.rs
++++ b/compositor/src/bin/deniald/wayland_frontend/input_method/companion_keys.rs
+@@ -64,6 +64,14 @@ impl CompanionKeys {
+         }
+     }
+ 
++    /// Whether `keycode` is currently held as a shell keyboard key handed back
++    /// by fcitx.
++    pub(super) fn is_held_shell(&self, keycode: u32) -> bool {
++        self.held
++            .iter()
++            .any(|held| held.keycode == keycode && held.shell)
++    }
++
+     pub(super) fn release(&mut self, keycode: u32) -> CompanionKey {
+         if let Some(at) = self.held.iter().position(|held| held.keycode == keycode) {
+             let held = self.held.swap_remove(at);
+diff --git a/compositor/src/bin/deniald/wayland_frontend/text_input.rs b/compositor/src/bin/deniald/wayland_frontend/text_input.rs
+index b9d68e00..a858ce5b 100644
+--- a/compositor/src/bin/deniald/wayland_frontend/text_input.rs
++++ b/compositor/src/bin/deniald/wayland_frontend/text_input.rs
+@@ -1353,8 +1353,11 @@ impl WaylandFrontend {
+     /// Performs the focused editor's Enter action when it declares one, or
+     /// commits a line break in a multi-line editor. Returns `None` when the
+     /// key should travel as a normal `Return` keystroke instead.
+-    pub(crate) fn perform_shell_keyboard_enter(&mut self) -> Option<bool> {
+-        if self.input_method.serves_editor() {
++    pub(crate) fn perform_shell_keyboard_enter(
++        &mut self,
++        input_method_composing: bool,
++    ) -> Option<bool> {
++        if input_method_composing {
+             return None;
+         }
+         if !self.text_input.shell_captures_keyboard()
