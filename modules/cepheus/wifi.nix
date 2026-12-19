@@ -38,6 +38,7 @@ in
 
   config = lib.mkIf config.cepheus.wifi.enable {
     hardware.firmware = [ firmware ];
+    networking.modemmanager.enable = lib.mkDefault true;
     systemd.mounts = [
       {
         what = "/dev/disk/by-partlabel/modem";
