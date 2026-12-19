@@ -66,7 +66,7 @@ in
         wantedBy = [ "denial-session.target" ];
         partOf = [ "denial-session.target" ];
         serviceConfig = {
-          ExecStart = "${config.i18n.inputMethod.package}/bin/fcitx5";
+          ExecStart = "${config.i18n.inputMethod.package}/bin/fcitx5 --replace";
           Restart = "on-failure";
         };
       };
