@@ -10,6 +10,7 @@
     ./audio.nix
     ./sensors.nix
     ./power.nix
+    ./performance.nix
     ./usb-network.nix
     ./images.nix
   ];
