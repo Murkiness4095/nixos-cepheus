@@ -41,7 +41,7 @@ boot.loader.systemd-boot = {
 
 `boot-complete.target` 默认没有任何依赖方，`systemd-bless-boot` 因此不会运行：正常世代启动两次后也会被当作失败项跳过，表现为重启循环。[`modules/cepheus/boot.nix`](../modules/cepheus/boot.nix) 已把该目标挂到 `default.target` 下，并排在 `greetd.service` 之后；标记成功前还会检查 greetd 确实在运行。只到达 multi-user 但桌面会话根本没起来的世代保持未标记状态，计数耗尽后菜单会回退到旧世代。
 
-qcom 硬件看门狗在 stage 1 和 stage 2 都已从 PID 1 武装（120 秒），D 状态卡死的启动会自动复位，而不是无限等待。早期卡死发生在持久化日志挂载之前时，stage 1 的 journal 会每 3 秒快照到 `/persist/initrd-journal.log`，下次启动后可据此定位。该快照服务是临时诊断手段，早期启动问题解决后移除。
+qcom 硬件看门狗在 stage 1 和 stage 2 都已从 PID 1 武装（30 秒；该驱动的默认值，请求 120 秒会被驱动拒绝，systemd 随后不会 ping），D 状态卡死的启动会自动复位，而不是无限等待。journald 另设 `SyncIntervalSec=1s`，硬复位前最后几秒的日志也会留在持久化 journal 中。早期卡死发生在持久化日志挂载之前时，stage 1 的 journal 会每 3 秒快照到 `/persist/initrd-journal.log`，下次启动后可据此定位。这些诊断设置应在早期启动问题解决后收紧或移除。
  
 测试机曾成功标记手工计数项。systemd-boot 把计数归零的项排在菜单开头，自动选择的默认项取菜单末尾，因此失败项不会一直占据默认位置。`loader.conf` 里的 `preferred` 不是 systemd-boot 的配置项（v262），不参与选择。首次更新请保留能手动选择的已验证启动项。测试机可选 `cepheus-wifi2.conf`，旧系统世代自带的 DTB 可能缺少 UFS 修正。
 

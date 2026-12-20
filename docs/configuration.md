@@ -50,7 +50,7 @@ modules = [
 
 ## Droidloom 桌面容器
 
-Droidloom 由 `programs.droidloom.enable` 打开。`programs.droidloom.user` 指定 Android 容器归属的桌面用户；未设置时使用 `cepheus.username`。首次配置需要 root 写入 `/etc/droidloom` 和 `/var/lib/droidloom`，而本移植的 `/etc` 位于 tmpfs，每次启动都会丢失，所以模块在启动时以 root 运行 `droidloom-package-helper setup`，并在 `droidloomd.service` 与 greetd 会话之前完成。
+Droidloom 由 `programs.droidloom.enable` 打开。`programs.droidloom.user` 指定 Android 容器归属的桌面用户；未设置时使用 `cepheus.username`。首次配置需要 root 写入 `/etc/droidloom` 和 `/var/lib/droidloom`，而本移植的 `/etc` 位于 tmpfs，每次启动都会丢失，所以模块在启动时以 root 运行 `droidloom-package-helper setup`，并在 `droidloomd.service` 之前完成。它不阻塞 greetd：即使 Android 容器初始化缓慢或失败，Denial 桌面仍能启动。
 
 模块同时安装 Polkit 规则：桌面用户无需密码即可启停 `droidloomd.service`，Droidloom 自己的 `org.droidloom.setup` 请求也直接放行，不会再弹出没有屏幕键盘的密码框。
 

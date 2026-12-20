@@ -71,20 +71,19 @@ in
     ];
 
     # Droidloom's first-run setup writes /etc/droidloom, which is lost on this
-    # port's tmpfs root. Run it as root before the session instead of leaving
+    # port's tmpfs root. Run it as root before the daemon instead of leaving
     # the user in a Polkit password dialog that has no on-screen keyboard.
+    # It must not gate greetd: a slow or failed Android-cell setup would then
+    # leave the phone without any desktop at all.
     systemd.services.droidloom-setup = lib.mkIf (cfg.user != null) {
       description = "Configure Droidloom for the desktop user";
       wantedBy = [ "multi-user.target" ];
-      before = [ "droidloomd.service" ] ++ lib.optional config.services.greetd.enable "greetd.service";
-      unitConfig.ConditionPathExists = "!/etc/droidloom/cell.json";
+      before = [ "droidloomd.service" ];
+      after = [ "usr-lib-droidloom.mount" ];
       serviceConfig = {
         Type = "oneshot";
         RemainAfterExit = true;
         ExecStart = setup;
-        # Never let a stuck cell setup hold greetd hostage: on timeout the
-        # session manager still starts and the next boot retries from scratch
-        # (/etc/droidloom lives on the tmpfs root).
         TimeoutStartSec = "5min";
       };
     };
@@ -131,6 +130,11 @@ in
       enableDefaultPath = false;
       restartIfChanged = false;
     };
+
+    # droidloom-ime-setup runs adb connect without its own timeout and the
+    # packaged unit inherits TimeoutStartSec=infinity. When the Android cell is
+    # not running, that can hold a nixos-rebuild switch open forever.
+    systemd.user.services.droidloom-ime-setup.serviceConfig.TimeoutStartSec = "30s";
 
     systemd.services.droidloomd = {
       wantedBy = [ "multi-user.target" ];

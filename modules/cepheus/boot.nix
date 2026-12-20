@@ -24,10 +24,11 @@
       phy_qcom_qmp_ufs = true;
       ext4 = true;
       # Arm the hardware watchdog from the initrd as well, so a hang before
-      # switch-root resets instead of waiting for a human.
+      # switch-root resets instead of waiting for a human. qcom_wdt rejects
+      # 120s on this device; systemd then logs EINVAL and never pings it.
       qcom_wdt = true;
     };
-    systemd.settings.Manager.RuntimeWatchdogSec = lib.mkDefault "120s";
+    systemd.settings.Manager.RuntimeWatchdogSec = lib.mkDefault "30s";
   };
 
   # Early hangs on this port leave no journal on disk: /var/log is a bind
@@ -51,6 +52,11 @@
     "ext4"
     "vfat"
   ];
+
+  # Failed boots leave a journal that ends at journald's first flush because
+  # the default sync interval is five minutes. Keep the last seconds on disk
+  # across a hard reset while the early-boot hang is being diagnosed.
+  services.journald.settings.Journal.SyncIntervalSec = lib.mkDefault "1s";
   boot.loader.systemd-boot = {
     enable = true;
     editor = lib.mkDefault false;
@@ -82,7 +88,8 @@
   # qcom_wdt is available on this device. Ping it from PID 1 so a boot that
   # hangs in a D state resets instead of waiting for someone to hold the
   # power key; boot counting then demotes the failed entry on the next try.
-  systemd.settings.Manager.RuntimeWatchdogSec = lib.mkDefault "120s";
+  # 30s is the driver's default and the largest value known to arm here.
+  systemd.settings.Manager.RuntimeWatchdogSec = lib.mkDefault "30s";
 
   system.preSwitchChecks.cepheus-esp = ''
     case "$2" in
