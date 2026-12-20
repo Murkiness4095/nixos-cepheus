@@ -18,11 +18,11 @@ gh workflow run ci.yml --ref main -f variant=denial -f with_gapps=true -f withou
 
 ## 缓存边界
 
-[TTY 构建 49978286903](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/49978286903) 已成功保存三组 GitHub Actions 缓存并发布镜像。新策略下的 Denial 发布步骤仍待远端验证。历史运行使用过全量 Cachix 上传，旧缓存不会因修改工作流而消失。
+[TTY 构建 49978286903](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/49978286903) 已成功保存三组 GitHub Actions 缓存并发布镜像。新策略下的 Denial 发布步骤仍待远端验证。历史运行使用过全量 Cachix 上传，旧缓存不会因修改工作流而消失；2026-12-21 起工作流不再上传系统闭包。
 
 | 保存位置 | 内容与时机 |
 | --- | --- |
-| Cachix `nixos-cepheus` | 仅手动构建 Denial 时显式推送 `denial.path` 及必要的运行时依赖，并验证远端签名。只有发布步骤读取 `CACHIX_AUTH_TOKEN`。 |
+| Cachix `nixos-cepheus` | 只允许上传内核（含模块）、Denial，以及这两者在设备上重建时需要编译的依赖。推送到 `main` 时发布内核；手动构建 Denial 时推送 `denial.path` 并验证远端签名。完整系统闭包不再上传。只有发布步骤读取 `CACHIX_AUTH_TOKEN`。 |
 | GitHub Actions Cache | 分三组保存内核与模块、启动模块与 initrd、NixOS 系统。每组完成后立即保存对应输出和运行时引用。 |
 | GitHub Actions Artifacts | `esp.img`、`rootfs.img`、`Image` 和 `SHA256SUMS`。完整磁盘镜像不进入新的缓存。 |
 

@@ -81,7 +81,7 @@ jobs:
       - name: Test ESP layout
         run: nix build --no-link .#checks.aarch64-linux.esp-layout
 
-      # No post-build hook. Only the explicit Denial push gets a token.
+      # No post-build hook. Only the explicit kernel and Denial pushes get a token.
       - name: Build or restore Denial
         if: github.event_name == 'workflow_dispatch' && inputs.variant == 'denial'
         run: |
@@ -135,17 +135,6 @@ jobs:
         uses: ./.github/actions/nix-stage
         with:
           stage: system
-
-      - name: Publish system closure
-        if: github.event_name == 'push'
-        env:
-          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
-        run: |
-          : "${CACHIX_AUTH_TOKEN:?Missing Cachix token for system}"
-          cachix_out=$(nix build --impure --out-link "$RUNNER_TEMP/cachix-cli" --print-out-paths --expr \
-            '(builtins.getFlake (builtins.getEnv "FLAKE_DIR")).inputs.nixpkgs.legacyPackages.aarch64-linux.cachix.bin')
-          test -x "$cachix_out/bin/cachix"
-          "$cachix_out/bin/cachix" push nixos-cepheus "$(realpath result-toplevel)"
 
       - name: Build ESP and root filesystem for artifacts only
         if: github.event_name != 'pull_request'
