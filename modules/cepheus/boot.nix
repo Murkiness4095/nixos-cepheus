@@ -40,6 +40,12 @@
       tries = lib.mkDefault 2;
     };
   };
+  # Boot counting only works if a successful boot clears the counter.
+  # Nothing pulls boot-complete.target in by default, so every boot of a
+  # good generation counted as a failure and the entry was dropped after
+  # `tries` reboots.
+  systemd.targets.boot-complete.enable = true;
+  systemd.targets.boot-complete.wantedBy = [ "default.target" ];
   system.preSwitchChecks.cepheus-esp = ''
     case "$2" in
       boot|switch)

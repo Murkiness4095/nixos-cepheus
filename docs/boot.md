@@ -39,6 +39,8 @@ boot.loader.systemd-boot = {
 
 新生成的世代带有启动计数。系统到达 `boot-complete.target` 后由 `systemd-bless-boot` 标记成功。若连续两次都没有标记成功，下次开机应优先选择其他可用世代。卡死时仍需手动重启。计数只反映系统启动状态，不能判断触控、Wi-Fi 或桌面是否可用。
 
+`boot-complete.target` 默认没有任何依赖方，`systemd-bless-boot` 因此不会运行：正常世代启动两次后也会被当作失败项跳过，表现为重启循环。[`modules/cepheus/boot.nix`](../modules/cepheus/boot.nix) 已把该目标挂到 `default.target` 下。
+ 
 测试机曾成功标记手工计数项。离线模拟中，`bootctl` 把计数归零的项排在末尾，但仍把 `preferred` 指向的该项标为默认。固件实际自动回退尚未实测。首次更新请保留能手动选择的已验证启动项。测试机可选 `cepheus-wifi2.conf`，旧系统世代自带的 DTB 可能缺少 UFS 修正。
 
 `configurationLimit` 只限制菜单世代数。手工项和原始镜像仍依赖 `options` 中 `init=` 指向的 Nix store 路径。清理旧世代前，先为需要保留的回退系统创建 GC root。例如，确认当前运行的系统可正常使用后执行以下命令。已有同名链接时先检查它的目标。
