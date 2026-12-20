@@ -50,7 +50,7 @@ EOF
       "$adb_bin" connect "$target" >/dev/null 2>&1 || true
       sleep 1
     done
-    "$adb_bin" -s "$target" shell sh -c '
+    "$adb_bin" -s "$target" shell '
       set -e
       cmd package disable-user --user 0 com.android.inputmethod.latin >/dev/null 2>&1 || true
       cmd input_method ime enable com.android.droidloom.ime/.HostInputMethod >/dev/null 2>&1 || true

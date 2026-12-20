@@ -48,6 +48,14 @@ modules = [
 
 [设备模块](../modules/denial.nix) 选择 ARM64 对应的 Denial 包，设置 `DENIAL_SHELL_PROFILE=mobile`，不修改 Nix 缓存或信任设置。`hardware.graphics.enable` 提供图形驱动运行环境。已有登录管理器的用户可保留原配置。需要自动进入锁屏会话时，参考[镜像的 greetd 配置](../hosts/cepheus/denial.nix)，并核对登录用户名。尚未实测米 9 的 Denial 会话。
 
+## Droidloom 桌面容器
+
+Droidloom 由 `programs.droidloom.enable` 打开。`programs.droidloom.user` 指定 Android 容器归属的桌面用户；未设置时使用 `cepheus.username`。首次配置需要 root 写入 `/etc/droidloom` 和 `/var/lib/droidloom`，而本移植的 `/etc` 位于 tmpfs，每次启动都会丢失，所以模块在启动时以 root 运行 `droidloom-package-helper setup`，并在 `droidloomd.service` 与 greetd 会话之前完成。
+
+模块同时安装 Polkit 规则：桌面用户无需密码即可启停 `droidloomd.service`，Droidloom 自己的 `org.droidloom.setup` 请求也直接放行，不会再弹出没有屏幕键盘的密码框。
+
+带 Google 应用的包（`gapps = true`）只在 Android 数据从未启动过时自动启用。已有数据的 `.droidloom-gapps.json` 存在时，启动脚本会把 `/usr/lib/droidloom/addons/gapps` 写回 `cell.json`；已有数据从未启用 GApps 时不会强行加入，需要先移走数据目录再重新初始化。
+
 ## 核对缓存命中
 
 要使用项目缓存，可在个人 `nix-config` 中按[首页示例](../README.md#denial-二进制缓存)配置 `flake.nix`，或将以下设置放进设备的 NixOS 配置。两种方式任选其一。
