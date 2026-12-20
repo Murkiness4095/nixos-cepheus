@@ -23,6 +23,27 @@
       ufs_qcom = true;
       phy_qcom_qmp_ufs = true;
       ext4 = true;
+      # Arm the hardware watchdog from the initrd as well, so a hang before
+      # switch-root resets instead of waiting for a human.
+      qcom_wdt = true;
+    };
+    systemd.settings.Manager.RuntimeWatchdogSec = lib.mkDefault "120s";
+  };
+
+  # Early hangs on this port leave no journal on disk: /var/log is a bind
+  # mount from the root partition and nothing is written before local-fs.
+  # /persist is already mounted in stage 1 (x-initrd.mount), so keep a
+  # snapshot of the initrd journal there. The last snapshot before a hang
+  # shows how far boot got. Remove once the early-boot hang is fixed.
+  boot.initrd.systemd.services.cepheus-initrd-journal = {
+    wantedBy = [ "initrd.target" ];
+    requires = [ "persist.mount" ];
+    after = [ "persist.mount" ];
+    serviceConfig = {
+      Type = "simple";
+      Restart = "always";
+      RestartSec = 1;
+      ExecStart = "/bin/sh -c 'while :; do /bin/journalctl -b -o short-monotonic --no-pager > /persist/initrd-journal.log 2>&1; /bin/sleep 3; done'";
     };
   };
 
@@ -44,8 +65,25 @@
   # Nothing pulls boot-complete.target in by default, so every boot of a
   # good generation counted as a failure and the entry was dropped after
   # `tries` reboots.
-  systemd.targets.boot-complete.enable = true;
-  systemd.targets.boot-complete.wantedBy = [ "default.target" ];
+  #
+  # Reaching multi-user is not enough: a generation whose session manager
+  # never starts (hung setup unit, black screen) must stay counted as a
+  # failure so the next reboot falls back to an older generation. Order the
+  # target after greetd and let systemd-bless-boot check that it is active.
+  systemd.targets.boot-complete = {
+    enable = true;
+    wantedBy = [ "default.target" ];
+    after = lib.optional config.services.greetd.enable "greetd.service";
+  };
+  systemd.services.systemd-bless-boot.serviceConfig.ExecStartPre =
+    lib.mkIf config.services.greetd.enable
+      "${pkgs.systemd}/bin/systemctl --quiet is-active greetd.service";
+
+  # qcom_wdt is available on this device. Ping it from PID 1 so a boot that
+  # hangs in a D state resets instead of waiting for someone to hold the
+  # power key; boot counting then demotes the failed entry on the next try.
+  systemd.settings.Manager.RuntimeWatchdogSec = lib.mkDefault "120s";
+
   system.preSwitchChecks.cepheus-esp = ''
     case "$2" in
       boot|switch)

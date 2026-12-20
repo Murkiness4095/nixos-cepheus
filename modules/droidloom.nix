@@ -82,6 +82,10 @@ in
         Type = "oneshot";
         RemainAfterExit = true;
         ExecStart = setup;
+        # Never let a stuck cell setup hold greetd hostage: on timeout the
+        # session manager still starts and the next boot retries from scratch
+        # (/etc/droidloom lives on the tmpfs root).
+        TimeoutStartSec = "5min";
       };
     };
 
