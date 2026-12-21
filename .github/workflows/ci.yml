@@ -45,7 +45,6 @@ jobs:
     env:
       CEPHEUS_VARIANT: ${{ inputs.variant || 'tty' }}
       CEPHEUS_GAPPS: ${{ (inputs.variant == 'denial' && inputs.with_gapps) && 'true' || 'false' }}
-      FLAKE_DIR: ${{ github.workspace }}
       CEPHEUS_USERNAME: ${{ github.event.inputs.username || 'cepheus' }}
       CEPHEUS_PASSWORD: ${{ github.event.inputs.password || 'cepheus' }}
     steps:
@@ -86,8 +85,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.variant == 'denial'
         run: |
           bash ci/cache.sh build denial
-          cachix_out=$(nix build --impure --out-link "$RUNNER_TEMP/cachix-cli" --print-out-paths --expr \
-            '(builtins.getFlake (builtins.getEnv "FLAKE_DIR")).inputs.nixpkgs.legacyPackages.aarch64-linux.cachix.bin')
+          cachix_out=$(nix build --out-link "$RUNNER_TEMP/cachix-cli" --print-out-paths .#cachix)
           test -x "$cachix_out/bin/cachix"
           echo "CACHIX_BIN=$cachix_out/bin/cachix" >> "$GITHUB_ENV"
 
@@ -114,8 +112,7 @@ jobs:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
         run: |
           : "${CACHIX_AUTH_TOKEN:?Missing Cachix token for kernel}"
-          cachix_out=$(nix build --impure --out-link "$RUNNER_TEMP/cachix-cli" --print-out-paths --expr \
-            '(builtins.getFlake (builtins.getEnv "FLAKE_DIR")).inputs.nixpkgs.legacyPackages.aarch64-linux.cachix.bin')
+          cachix_out=$(nix build --out-link "$RUNNER_TEMP/cachix-cli" --print-out-paths .#cachix)
           test -x "$cachix_out/bin/cachix"
           # Push only the kernel image output and modules. The kernel derivation
           # also has a "dev" output; pushing every output uploads headers and
@@ -144,9 +141,10 @@ jobs:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
         run: |
           : "${CACHIX_AUTH_TOKEN:?Missing Cachix token for the sensor daemon}"
+          cachix_out=$(nix build --out-link "$RUNNER_TEMP/cachix-cli" --print-out-paths .#cachix)
           hexagonrpc=$(nix-store -qR "$(realpath result-toplevel)" | grep -m1 '/hexagonrpc-[^/]*$')
           test -n "$hexagonrpc"
-          "$CACHIX_BIN" push nixos-cepheus "$hexagonrpc"
+          "$cachix_out/bin/cachix" push nixos-cepheus "$hexagonrpc"
 
       - name: Build ESP and root filesystem for artifacts only
         if: github.event_name != 'pull_request'

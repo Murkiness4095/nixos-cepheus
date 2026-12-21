@@ -71,7 +71,10 @@
             tty = if nativeTty then native else cross;
             denial = if gapps then denialGapps else denial;
           };
-          cfg = variants.${variant}.extendModules {
+          variantConfig =
+            variants.${variant}
+              or (throw "mkImage: unknown variant '${variant}', expected one of ${lib.concatStringsSep ", " (lib.attrNames variants)}");
+          cfg = variantConfig.extendModules {
             modules = [
               {
                 cepheus.username = username;
@@ -91,6 +94,57 @@
           rootfs = cfg.config.system.build.cepheusRootfs;
           esp = cfg.config.system.build.cepheusEsp;
         };
+
+      mkPlan =
+        {
+          variant ? "tty",
+          nativeTty ? false,
+          gapps ? false,
+          username ? "cepheus",
+          password ? "cepheus",
+        }:
+        let
+          image = mkImage {
+            inherit
+              variant
+              nativeTty
+              gapps
+              username
+              password
+              ;
+          };
+          drivers = {
+            autofs = "AUTOFS_FS";
+            efivarfs = "EFIVAR_FS";
+            ext4 = "EXT4_FS";
+            phy_qcom_qmp_ufs = "PHY_QCOM_QMP_UFS";
+            ufs_qcom = "SCSI_UFS_QCOM";
+            # Armed from the initrd so a hung boot resets instead of waiting.
+            qcom_wdt = "QCOM_WDT";
+          };
+          missing = builtins.filter (
+            name: !(drivers ? ${name} && image.kernel.config ? ${"CONFIG_" + drivers.${name}})
+          ) image.modulesClosure.rootModules;
+          stages =
+            image
+            // lib.optionalAttrs (variant == "denial") {
+              denial = denial.config.programs.denial.package;
+            };
+        in
+        assert lib.assertMsg (
+          image.kernel.config ? CONFIG_NETFILTER_XT_MATCH_PKTTYPE
+        ) "The NixOS iptables firewall requires xt_pkttype";
+        assert lib.assertMsg (
+          missing == [ ]
+        ) "Check initrd drivers against cepheus.config: ${lib.concatStringsSep ", " missing}";
+        builtins.mapAttrs (
+          name: drv:
+          assert lib.assertMsg (drv.system == "aarch64-linux") "${name} requires ${drv.system}";
+          {
+            path = drv.outPath;
+            target = "${drv.drvPath}^${drv.outputName}";
+          }
+        ) stages;
     in
     {
       nixosModules.cepheus = {
@@ -110,7 +164,7 @@
       packages.aarch64-linux.droidloom = denial.config.programs.droidloom.package;
       packages.aarch64-linux.droidloom-gapps = denialGapps.config.programs.droidloom.package;
 
-      inherit mkImage;
+      inherit mkImage mkPlan;
 
       packages.${system} =
         let
@@ -120,6 +174,8 @@
           inherit (image) kernel rootfs esp;
           default = image.esp;
         };
+
+      packages.aarch64-linux.cachix = nixpkgs.legacyPackages.aarch64-linux.cachix.bin;
 
       checks = lib.genAttrs [ system "aarch64-linux" ] (
         platform:
