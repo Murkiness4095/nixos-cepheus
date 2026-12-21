@@ -103,7 +103,6 @@ jobs:
           nix store verify --store https://nixos-cepheus.cachix.org --no-contents --sigs-needed 1 "$path"
 
       - name: Kernel and modules
-        if: github.event_name != 'pull_request'
         uses: ./.github/actions/nix-stage
         with:
           stage: kernel
