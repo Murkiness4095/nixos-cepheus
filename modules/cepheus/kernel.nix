@@ -8,6 +8,31 @@ let
   configfile = "${cepheusLinux}/cepheus/cepheus.config";
   cepheusConfigLines = lib.splitString "\n" (builtins.readFile configfile);
 
+  # The SLPI firmware addresses FastRPC buffers through the compute-bank SID
+  # window. SM8150's SMMU translates the full address, so the driver has to
+  # map that window instead of relying on the SMMU truncating the SID bits.
+  kernelSrc = pkgs.applyPatches {
+    name = "cepheus-linux-patched";
+    src = cepheusLinux;
+    patches = [ ./patches/0001-fastrpc-map-the-DSP-SID-window.patch ];
+  };
+
+  # Same parse as nixpkgs' internal readConfig, passed explicitly so
+  # linuxManualConfig does not have to import from a derivation just to learn
+  # CONFIG_* values (the config file itself is still used by the build).
+  kernelConfig = lib.listToAttrs (
+    lib.concatMap (
+      line:
+      let
+        match = lib.match "(CONFIG_[^=]+)=([ym])" line;
+      in
+      lib.optional (match != null) {
+        name = lib.elemAt match 0;
+        value = lib.elemAt match 1;
+      }
+    ) cepheusConfigLines
+  );
+
   # The kernel source carries its own version, so bumping cepheus-linux only
   # requires updating the pinned input URL and lock file.
   makefileLines = lib.splitString "\n" (builtins.readFile "${cepheusLinux}/Makefile");
@@ -41,10 +66,9 @@ let
   cepheusKernel = pkgs.linuxManualConfig {
     version = kernelVersion;
     modDirVersion = kernelVersion + localVersion;
-    src = cepheusLinux;
+    src = kernelSrc;
     inherit configfile;
-    # Let linuxManualConfig parse the store path. The flake source is already available.
-    allowImportFromDerivation = true;
+    config = kernelConfig;
     features = {
       efiBootStub = true;
     };

@@ -1,0 +1,46 @@
+--- a/xiaomi/cepheus/HiFi.conf
++++ b/xiaomi/cepheus/HiFi.conf
+@@ -5,12 +5,18 @@
+ #  - Internal Speaker    : CS35L41 Amp driver : MultiMedia1 <-> QUAT_MI2S_RX
+ #
+ # Capture Devices
+-#  - Internal Microphone : WCD9340 ADC1       : MultiMedia1 <-> SLIMBUS_5_TX
++#  - Internal Microphone : WCD9340 ADC1       : MultiMedia1 <-> SLIMBUS_0_TX
+ 
+ SectionVerb {
+ 	Value {
+ 		TQ "HiFi"
+ 	}
++	EnableSequence [
++		cset "name='QUAT_MI2S_RX Audio Mixer MultiMedia1' 1"
++	]
++	DisableSequence [
++		cset "name='QUAT_MI2S_RX Audio Mixer MultiMedia1' 0"
++	]
+ }
+ 
+ SectionDevice."Speaker" {
+@@ -18,6 +24,9 @@
+ 
+ 	EnableSequence [
+ 		cset "name='QUAT_MI2S_RX Audio Mixer MultiMedia1' 1"
++		cset "name='Speaker PCM Source' 'ASP'"
++		cset "name='Speaker Digital PCM Volume' 817"
++		cset "name='Speaker Analog PCM Volume' 15"
+ 	]
+ 
+ 	DisableSequence [
+@@ -39,11 +48,11 @@
+ 		cset "name='ADC MUX0' 'AMIC'"
+ 		cset "name='CDC_IF TX0 MUX' 'DEC0'"
+ 		cset "name='AIF1_CAP Mixer SLIM TX0' 1"
+-		cset "name='SLIMBUS_5_TX Audio Mixer MultiMedia1' 1"
++		cset "name='SLIMBUS_0_TX Audio Mixer MultiMedia1' 1"
+ 	]
+ 
+ 	DisableSequence [
+-		cset "name='SLIMBUS_5_TX Audio Mixer MultiMedia1' 0"
++		cset "name='SLIMBUS_0_TX Audio Mixer MultiMedia1' 0"
+ 		cset "name='AIF1_CAP Mixer SLIM TX0' 0"
+ 	]
+ 
