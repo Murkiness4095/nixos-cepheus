@@ -26,6 +26,8 @@ gh workflow run ci.yml --ref main -f variant=denial -f with_gapps=true -f withou
 | GitHub Actions Cache | 分三组保存内核与模块、启动模块与 initrd、NixOS 系统。每组完成后立即保存对应输出和运行时引用。 |
 | GitHub Actions Artifacts | `esp.img`、`rootfs.img`、`Image` 和 `SHA256SUMS`。完整磁盘镜像不进入新的缓存。 |
 
+Cachix 不会因为工作流改为少传内容而自动删除旧路径，体积只会在垃圾回收后下降。先对当前的内核、模块和 Denial 路径执行 `cachix pin nixos-cepheus <path>`，再执行 `cachix gc nixos-cepheus`，即可只保留这些闭包。操作需要 `CACHIX_AUTH_TOKEN`，完成后在控制台核对体积。
+
 [构建计划](../ci/plan.nix) 在编译前核对 initrd 驱动和内核配置。[缓存脚本](../ci/cache.sh) 用每组的完整输出路径计算键。[分阶段操作](../.github/actions/nix-stage/action.yml) 命中后导入归档并禁止本地重编。当前 TTY 和 Denial 的内核与 initrd 键相同，系统键不同。
 
 失败后可以重跑同一提交的失败任务。未完成、保存失败或已被淘汰的阶段仍需重建，最终镜像每次重新打包。工作流变更后请从新提交启动，重跑旧提交仍会执行原上传规则。

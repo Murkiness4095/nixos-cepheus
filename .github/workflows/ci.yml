@@ -117,8 +117,10 @@ jobs:
           cachix_out=$(nix build --impure --out-link "$RUNNER_TEMP/cachix-cli" --print-out-paths --expr \
             '(builtins.getFlake (builtins.getEnv "FLAKE_DIR")).inputs.nixpkgs.legacyPackages.aarch64-linux.cachix.bin')
           test -x "$cachix_out/bin/cachix"
-          mapfile -t kernel_outputs < <(nix-store -q --outputs "$(nix-store -q --deriver "$(realpath result-kernel)")")
-          "$cachix_out/bin/cachix" push nixos-cepheus "${kernel_outputs[@]}" "$(realpath result-kernelModules)"
+          # Push only the kernel image output and modules. The kernel derivation
+          # also has a "dev" output; pushing every output uploads headers and
+          # other build-only files that devices never substitute.
+          "$cachix_out/bin/cachix" push nixos-cepheus "$(realpath result-kernel)" "$(realpath result-kernelModules)"
 
       - name: Verify firewall module in the built kernel
         if: github.event_name != 'pull_request'
