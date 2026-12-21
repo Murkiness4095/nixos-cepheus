@@ -82,8 +82,7 @@
     after = lib.optional config.services.greetd.enable "greetd.service";
   };
   systemd.services.systemd-bless-boot.serviceConfig.ExecStartPre =
-    lib.mkIf config.services.greetd.enable
-      "${pkgs.systemd}/bin/systemctl --quiet is-active greetd.service";
+    lib.mkIf config.services.greetd.enable "${pkgs.systemd}/bin/systemctl --quiet is-active greetd.service";
 
   # qcom_wdt is available on this device. Ping it from PID 1 so a boot that
   # hangs in a D state resets instead of waiting for someone to hold the
@@ -98,7 +97,15 @@
           echo 'Missing ESP at /boot/efi' >&2
           exit 1
         }
-        ${pkgs.runtimeShell} ${./legacy-esp.sh} check /boot/efi
+        # Hand-written entries must not share EFI/nixos with the bootloader's
+        # garbage collector. The migration is conservative (copy, verify,
+        # atomic rewrite, originals kept), so heal them instead of blocking
+        # every rebuild on the same legacy entry.
+        if ! ${pkgs.runtimeShell} ${./legacy-esp.sh} check /boot/efi; then
+          echo 'Migrating legacy ESP entries to /EFI/cepheus-legacy...' >&2
+          ${pkgs.runtimeShell} ${./legacy-esp.sh} migrate /boot/efi
+          ${pkgs.runtimeShell} ${./legacy-esp.sh} check /boot/efi
+        fi
         ;;
     esac
   '';
