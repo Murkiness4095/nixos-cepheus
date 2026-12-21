@@ -10,6 +10,8 @@ let
     ext4 = "EXT4_FS";
     phy_qcom_qmp_ufs = "PHY_QCOM_QMP_UFS";
     ufs_qcom = "SCSI_UFS_QCOM";
+    # Armed from the initrd so a hung boot resets instead of waiting.
+    qcom_wdt = "QCOM_WDT";
   };
   missing = builtins.filter (
     name: !(drivers ? ${name} && image.kernel.config ? ${"CONFIG_" + drivers.${name}})

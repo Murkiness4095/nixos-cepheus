@@ -117,6 +117,11 @@ in
 
     systemd.tmpfiles.rules = [
       "L+ /usr/share/droidloom - - - - ${package}/share/droidloom"
+      # Denial Settings decides whether Droidloom is installed by checking
+      # this Arch-style path for the user unit; on NixOS the unit lives in
+      # /etc/systemd/user. Without it the Android page says "Droidloom is
+      # not installed" even while the cell is running.
+      "L+ /usr/lib/systemd/user/droidloom.service - - - - ${package}/lib/systemd/user/droidloom.service"
     ]
     ++ map (name: "L+ /usr/bin/${name} - - - - ${package}/bin/${name}") [
       "droidloom-applications"
