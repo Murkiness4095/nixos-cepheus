@@ -22,6 +22,14 @@ let
       ../../packages/iio-sensor-proxy/0104-wait-for-sensor-devices.patch
     ];
   });
+  # sns_reg reads sns_reg_version, file1/file2 and sns_reg_ctrl
+  # next to the registry directory, so the whole persist tree must be
+  # served instead of only its registry/ child.
+  hexagonrpc = pkgs.hexagonrpc.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [
+      ./patches/0002-hexagonrpcd-map-the-sensors-registry-directory.patch
+    ];
+  });
 in
 {
   environment.systemPackages = [ iioSensorProxy ];
@@ -29,7 +37,7 @@ in
   services.udev.packages = [ iioSensorProxy ];
   systemd.packages = [
     iioSensorProxy
-    pkgs.hexagonrpc
+    hexagonrpc
   ];
 
   # hexagonrpcd-sdsp runs as this user and serves the SLPI's file requests.
@@ -45,7 +53,7 @@ in
       # Clear ExecStart= from hexagonrpc's packaged unit before overriding it.
       ExecStart = [
         ""
-        "${pkgs.hexagonrpc}/bin/hexagonrpcd -f /dev/fastrpc-sdsp -d sdsp -s -R /var/lib/qcom/cepheus"
+        "${hexagonrpc}/bin/hexagonrpcd -f /dev/fastrpc-sdsp -d sdsp -s -R /var/lib/qcom/cepheus"
       ];
       Restart = "always";
       RestartSec = "3";
@@ -63,14 +71,15 @@ in
       Type = "oneshot";
       RemainAfterExit = true;
     };
+    path = [ pkgs.coreutils ];
     script = ''
       src=${sensorData}/share/qcom/cepheus
       if [ "$(cat /var/lib/qcom/cepheus/.nix-source 2>/dev/null)" != "$src" ]; then
         mkdir -p /var/lib/qcom/cepheus
         find /var/lib/qcom/cepheus -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
         cp -r --no-preserve=mode,ownership "$src"/. /var/lib/qcom/cepheus/
-        echo "$src" > /var/lib/qcom/cepheus/.nix-source
         chown -R fastrpc:fastrpc /var/lib/qcom/cepheus
+        echo "$src" > /var/lib/qcom/cepheus/.nix-source
       fi
     '';
   };
