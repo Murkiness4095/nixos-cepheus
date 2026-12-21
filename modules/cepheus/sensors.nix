@@ -29,6 +29,7 @@ let
     patches = (old.patches or [ ]) ++ [
       ./patches/0002-hexagonrpcd-map-the-sensors-registry-directory.patch
       ./patches/0003-hexagonrpcd-allow-sensor-registry-writes.patch
+      ./patches/0004-hexagonrpcd-handle-large-and-repeated-file-writes.patch
     ];
   });
 in

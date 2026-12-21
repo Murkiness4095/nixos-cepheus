@@ -138,6 +138,16 @@ jobs:
         with:
           stage: system
 
+      - name: Publish the sensor daemon
+        if: github.event_name == 'push'
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: |
+          : "${CACHIX_AUTH_TOKEN:?Missing Cachix token for the sensor daemon}"
+          hexagonrpc=$(nix-store -qR "$(realpath result-toplevel)" | grep -m1 '/hexagonrpc-[^/]*$')
+          test -n "$hexagonrpc"
+          "$CACHIX_BIN" push nixos-cepheus "$hexagonrpc"
+
       - name: Build ESP and root filesystem for artifacts only
         if: github.event_name != 'pull_request'
         run: bash ci/cache.sh build images
