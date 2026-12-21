@@ -37,16 +37,16 @@
     "denial-source": {
       "flake": false,
       "locked": {
-        "lastModified": 1797514412,
-        "narHash": "sha256-aq5lhvrevMG8At5zAsNsM/cSQSw5RhKNhQlokhi+PKA=",
+        "lastModified": 1797793321,
+        "narHash": "sha256-iBFnLZhbF6H0Y/lVJ8t3+V7ghqnW4xsFtX1VK7Bqc+s=",
         "owner": "denialwm",
         "repo": "denial",
-        "rev": "d9b16ff7d48626874cf4a66d84a64c3b83925598",
+        "rev": "15b033b19335647808d19df7a75ace4fd48e8fa0",
         "type": "github"
       },
       "original": {
         "owner": "denialwm",
-        "ref": "v0.7.4",
+        "ref": "v0.7.6",
         "repo": "denial",
         "type": "github"
       }

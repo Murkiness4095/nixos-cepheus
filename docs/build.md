@@ -62,3 +62,16 @@ nix flake check --no-build --all-systems
 ```
 
 版本号取自内核 `Makefile`，模块目录名还包含 `CONFIG_LOCALVERSION`。修改设备树中的固件名称时，同步检查 initrd 的文件列表。修改内核选项时，核对 [CI 驱动检查](../ci/plan.nix)。升级前保留可回退的启动项，再按[实机检查表](port-status.md)验证。
+
+## Weekly dependency updates
+
+GitHub Actions checks Denial and nixpkgs every Friday at 10:23 Singapore time
+(02:23 UTC). It opens one PR for both pins and preserves any open update PR
+so manual fixes can be reviewed with the update. The workflow also supports
+manual dispatch on the default branch.
+
+Install the dependency update GitHub App on this repository with write
+access to Contents and Pull requests. Set the Actions variable
+`CEPHEUS_UPDATE_APP_CLIENT_ID` and secret `CEPHEUS_UPDATE_APP_PRIVATE_KEY`.
+PRs opened with the app token trigger native ARM64 CI. Review the build
+before merging.

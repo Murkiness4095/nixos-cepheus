@@ -2,63 +2,63 @@
   denial-source,
   lib,
   pkgs,
-  system ? pkgs.stdenv.hostPlatform.system,
+  hostSystem ? pkgs.stdenv.hostPlatform.system,
   ...
 }:
 let
-  version = "0.7.4";
-  assets = {
-    x86_64-linux = {
-      arch = "x86_64";
-      shell = "68d51f57a3dd1a4b93096c74c0bc61ebad178e3f347c4d99402160c6c07c7377";
-      engine = "3b49fda510183595d8f5e86ee029d07c9f8ec81a8bfd1102bc3283511f6bdd18";
-    };
-    aarch64-linux = {
-      arch = "aarch64";
-      shell = "4dc16e8a764ba9da2ac5b2d04704772a0efd4432d738baebc3bd4e95ba1af6bc";
-      engine = "32c1d5379403121b6f91d2621056ed8ac2b8332dcd4386350596f1d455ae13b4";
-    };
-  };
+  releasePin = builtins.fromJSON (builtins.readFile ./denial/release.json);
+  version = lib.removePrefix "v" releasePin.tag;
+  inherit (releasePin) assets;
 in
-lib.optionalAttrs (builtins.hasAttr system assets) (
+if !(builtins.hasAttr hostSystem assets) then
+  throw "denial: no release assets for ${hostSystem}"
+else
   let
+    # `/. +` rejects store-path strings that carry context, and
+    # `builtins.storePath` is unavailable in pure evaluation. The input is
+    # already a store path, so dropping the context here is safe.
     source = /. + builtins.unsafeDiscardStringContext denial-source.outPath;
-    asset = assets.${system};
+    asset = assets.${hostSystem};
     release =
-      name: sha256:
+      name: hash:
       pkgs.fetchurl {
-        url = "https://github.com/denialwm/denial/releases/download/v${version}/${name}-1-${asset.arch}.pkg.tar.zst";
-        inherit sha256;
+        url = "https://github.com/denialwm/denial/releases/download/${releasePin.tag}/${name}-1-${asset.arch}.pkg.tar.zst";
+        inherit hash;
       };
     shell = release "denial-${version}" asset.shell;
     engine = release "denial-flutter-engine-1.${version}" asset.engine;
-    compositor = (pkgs.callPackage (source + "/nix/compositor.nix") {
-      src = lib.fileset.toSource {
-        root = source;
-        fileset = lib.fileset.unions (
-          map (name: source + "/${name}") [
-            "compositor"
-            "protocol"
-            "packaging/arch/denial-portals.conf"
-            "packaging/arch/denial.portal"
-            "packages/denial_flutter_sdk/assets/cursors/bibata_modern_ice"
-          ]
-        );
-      };
-      inherit version;
-      buildIdentity = version;
-    }).overrideAttrs (old: {
-      # Fix OSK + fcitx5 in Droidloom (https://github.com/denialwm/denial/issues/436):
-      # bypass fcitx for plain keyboard-* layouts, modifiers, Ctrl/Alt shortcuts,
-      # and non-character control keys when not composing; stamp shell-originated
-      # handed-back keys with InputTime::now() so Android does not drop them as stale.
-      patches = (old.patches or [ ]) ++ [
-        ./denial/denial-0.7.4-osk-fcitx-fix.patch
-      ];
-      meta = (old.meta or { }) // {
-        platforms = [ "x86_64-linux" "aarch64-linux" ];
-      };
-    });
+    compositor =
+      (pkgs.callPackage (source + "/nix/compositor.nix") {
+        src = lib.fileset.toSource {
+          root = source;
+          fileset = lib.fileset.unions (
+            map (name: source + "/${name}") [
+              "compositor"
+              "protocol"
+              "packaging/arch/denial-portals.conf"
+              "packaging/arch/denial.portal"
+              "packages/denial_flutter_sdk/assets/cursors/bibata_modern_ice"
+            ]
+          );
+        };
+        inherit version;
+        buildIdentity = version;
+      }).overrideAttrs
+        (old: {
+          # Fix OSK + fcitx5 in Droidloom (https://github.com/denialwm/denial/issues/436):
+          # bypass fcitx for plain keyboard-* layouts, modifiers, Ctrl/Alt shortcuts,
+          # and non-character control keys when not composing; stamp shell-originated
+          # handed-back keys with InputTime::now() so Android does not drop them as stale.
+          patches = (old.patches or [ ]) ++ [
+            ./denial/osk-fcitx-fix.patch
+          ];
+          meta = (old.meta or { }) // {
+            platforms = [
+              "x86_64-linux"
+              "aarch64-linux"
+            ];
+          };
+        });
   in
   pkgs.stdenv.mkDerivation {
     pname = "denial";
@@ -156,6 +156,15 @@ lib.optionalAttrs (builtins.hasAttr system assets) (
         --replace-fail '/usr/lib/denial-apps/settings' "$out/lib/denial-apps/settings"
       substituteInPlace "$out/share/applications/org.denialwm.Welcome.desktop" \
         --replace-fail '/usr/lib/denial-apps/settings' "$out/lib/denial-apps/settings"
+      suspendHook="$out/lib/systemd/system-sleep/denial-suspend-mode"
+      patchShebangs "$suspendHook"
+      substituteInPlace "$suspendHook" \
+        --replace-fail 'command -v loginctl' 'test -x ${pkgs.systemd}/bin/loginctl' \
+        --replace-fail 'loginctl list-sessions' '${pkgs.systemd}/bin/loginctl list-sessions' \
+        --replace-fail 'loginctl show-session' '${pkgs.systemd}/bin/loginctl show-session' \
+        --replace-fail 'loginctl show-user' '${pkgs.systemd}/bin/loginctl show-user' \
+        --replace-fail 'sed ' '${pkgs.gnused}/bin/sed ' \
+        --replace-fail 'logger -t' '${pkgs.util-linux}/bin/logger -t'
       runHook postInstall
     '';
 
@@ -192,7 +201,5 @@ lib.optionalAttrs (builtins.hasAttr system assets) (
         binaryNativeCode
       ];
       mainProgram = "denial-session";
-      maintainers = [ ];
     };
   }
-)
