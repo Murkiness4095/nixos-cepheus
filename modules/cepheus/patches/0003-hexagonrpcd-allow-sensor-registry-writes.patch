@@ -1,0 +1,216 @@
+--- a/hexagonrpcd/apps_std.c
++++ b/hexagonrpcd/apps_std.c
+@@ -32,11 +32,23 @@
+ #include "iobuffer.h"
+ #include "listener.h"
+ 
++#define APPS_STD_MAX_FAKE_FD 16
++#define APPS_STD_FAKE_FD_BASE 0x100
++
++struct apps_std_fake_file {
++	bool used;
++	size_t pos;
++	size_t size;
++	size_t capacity;
++	uint8_t *data;
++};
++
+ struct apps_std_ctx {
+ 	int rootfd;
+ 	int adsp_avs_cfg_dirfd;
+ 	int adsp_library_dirfd;
+ 	struct hexagonfs_fd *fds[HEXAGONFS_MAX_FD];
++	struct apps_std_fake_file fake_files[APPS_STD_MAX_FAKE_FD];
+ };
+ 
+ static const int apps_std_whence_table[] = {
+@@ -45,6 +57,16 @@
+ 	SEEK_END,
+ };
+ 
++static struct apps_std_fake_file *apps_std_fake_file(struct apps_std_ctx *ctx,
++						     uint32_t fd)
++{
++	if (fd < APPS_STD_FAKE_FD_BASE ||
++	    fd >= APPS_STD_FAKE_FD_BASE + APPS_STD_MAX_FAKE_FD)
++		return NULL;
++
++	return &ctx->fake_files[fd - APPS_STD_FAKE_FD_BASE];
++}
++
+ /*
+  * This is a placeholder function used to complete any I/O operations.
+  * File descriptors do not have a flush operation because their reads and
+@@ -71,8 +93,16 @@
+ {
+ 	struct apps_std_ctx *ctx = data;
+ 	const uint32_t *first_in = inbufs[0].p;
++	struct apps_std_fake_file *fake;
+ 	int ret;
+ 
++	fake = apps_std_fake_file(ctx, *first_in);
++	if (fake) {
++		free(fake->data);
++		memset(fake, 0, sizeof(*fake));
++		return 0;
++	}
++
+ 	ret = hexagonfs_close(ctx->fds, *first_in);
+ 	if (ret) {
+ 		fprintf(stderr, "Could not close: %s\n", strerror(-ret));
+@@ -99,8 +129,22 @@
+ 		uint32_t written;
+ 		uint32_t is_eof;
+ 	} *first_out = outbufs[0].p;
++	struct apps_std_fake_file *fake;
+ 	ssize_t ret;
+ 
++	fake = apps_std_fake_file(ctx, first_in->fd);
++	if (fake) {
++		size_t count = first_in->buf_size;
++
++		if (count > fake->size - fake->pos)
++			count = fake->size - fake->pos;
++		memcpy(outbufs[1].p, fake->data + fake->pos, count);
++		fake->pos += count;
++		first_out->written = count;
++		first_out->is_eof = count < first_in->buf_size;
++		return 0;
++	}
++
+ 	ret = hexagonfs_read(ctx->fds, first_in->fd,
+ 			     first_in->buf_size, outbufs[1].p);
+ 	if (ret < 0) {
+@@ -120,6 +164,49 @@
+ 	return 0;
+ }
+ 
++static uint32_t apps_std_fwrite(void *data,
++			       const struct fastrpc_io_buffer *inbufs,
++			       struct fastrpc_io_buffer *outbufs)
++{
++	struct apps_std_ctx *ctx = data;
++	const struct {
++		uint32_t fd;
++		uint32_t buf_size;
++	} *first_in = inbufs[0].p;
++	const uint8_t *buf = inbufs[1].p;
++	struct {
++		uint32_t written;
++		uint32_t is_eof;
++	} *first_out = outbufs[0].p;
++	struct apps_std_fake_file *fake;
++	size_t needed;
++
++	fake = apps_std_fake_file(ctx, first_in->fd);
++	if (!fake)
++		return AEE_EFAILED;
++
++	needed = fake->pos + first_in->buf_size;
++	if (needed > fake->capacity) {
++		size_t capacity = needed * 2 + 1;
++		uint8_t *data_buf = realloc(fake->data, capacity);
++
++		if (!data_buf)
++			return AEE_EFAILED;
++		fake->data = data_buf;
++		fake->capacity = capacity;
++	}
++
++	memcpy(fake->data + fake->pos, buf, first_in->buf_size);
++	fake->pos = needed;
++	if (fake->pos > fake->size)
++		fake->size = fake->pos;
++
++	first_out->written = first_in->buf_size;
++	first_out->is_eof = 0;
++
++	return 0;
++}
++
+ static uint32_t apps_std_fseek(void *data,
+ 			       const struct fastrpc_io_buffer *inbufs,
+ 			       struct fastrpc_io_buffer *outbufs)
+@@ -130,11 +217,30 @@
+ 		uint32_t pos;
+ 		uint32_t whence;
+ 	} *first_in = inbufs[0].p;
++	struct apps_std_fake_file *fake;
++	off_t base;
+ 	int ret;
+ 	int whence;
+ 
+ 	whence = apps_std_whence_table[first_in->whence];
+ 
++	fake = apps_std_fake_file(ctx, first_in->fd);
++	if (fake) {
++		switch (whence) {
++		case SEEK_SET:
++			base = 0;
++			break;
++		case SEEK_CUR:
++			base = fake->pos;
++			break;
++		default:
++			base = fake->size;
++			break;
++		}
++		fake->pos = base + first_in->pos;
++		return 0;
++	}
++
+ 	ret = hexagonfs_lseek(ctx->fds, first_in->fd, first_in->pos, whence);
+ 	if (ret) {
+ 		fprintf(stderr, "Could not seek stream: %s\n", strerror(-ret));
+@@ -167,9 +273,18 @@
+ 
+ 	rw_mode = ((const char *) inbufs[4].p)[0];
+ 	if (rw_mode == 'w' || rw_mode == 'a') {
+-		fprintf(stderr, "Tried to open %s for writing\n",
++		unsigned int i;
++
++		for (i = 0; i < APPS_STD_MAX_FAKE_FD; i++) {
++			if (!ctx->fake_files[i].used) {
++				ctx->fake_files[i].used = true;
++				*out = APPS_STD_FAKE_FD_BASE + i;
++				return 0;
++			}
++		}
++		fprintf(stderr, "No free fake file for %s\n",
+ 				(const char *) inbufs[3].p);
+-		return AEE_EUNSUPPORTED;
++		return AEE_EFAILED;
+ 	}
+ 
+ 	if (!strcmp(inbufs[1].p, "ADSP_LIBRARY_PATH")) {
+@@ -400,6 +515,8 @@
+ 		if (ctx->fds[i] != NULL)
+ 			hexagonfs_close(ctx->fds, i);
+ 	}
++	for (i = 0; i < APPS_STD_MAX_FAKE_FD; i++)
++		free(ctx->fake_files[i].data);
+ 
+ 	free(iface->data);
+ 	free(iface);
+@@ -420,7 +537,10 @@
+ 		.def = &apps_std_fread_def,
+ 		.impl = apps_std_fread,
+ 	},
+-	{ .def = NULL, .impl = NULL, },
++	{
++		.def = &apps_std_fwrite_def,
++		.impl = apps_std_fwrite,
++	},
+ 	{ .def = NULL, .impl = NULL, },
+ 	{ .def = NULL, .impl = NULL, },
+ 	{ .def = NULL, .impl = NULL, },
+--- a/hexagonrpcd/interfaces/apps_std.def
++++ b/hexagonrpcd/interfaces/apps_std.def
+@@ -28,6 +28,7 @@
+ HEXAGONRPC_DEFINE_REMOTE_METHOD(2, apps_std_fflush, 8, 0, 0, 0)
+ HEXAGONRPC_DEFINE_REMOTE_METHOD(3, apps_std_fclose, 1, 0, 0, 0)
+ HEXAGONRPC_DEFINE_REMOTE_METHOD(4, apps_std_fread, 1, 0, 2, 1)
++HEXAGONRPC_DEFINE_REMOTE_METHOD(5, apps_std_fwrite, 1, 1, 2, 0)
+ HEXAGONRPC_DEFINE_REMOTE_METHOD(9, apps_std_fseek, 3, 0, 0, 0)
+ HEXAGONRPC_DEFINE_REMOTE_METHOD(19, apps_std_fopen_with_env, 0, 4, 1, 0)
+ HEXAGONRPC_DEFINE_REMOTE_METHOD(26, apps_std_opendir, 0, 1, 2, 0)

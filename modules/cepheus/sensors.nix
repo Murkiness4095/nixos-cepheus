@@ -28,6 +28,7 @@ let
   hexagonrpc = pkgs.hexagonrpc.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [
       ./patches/0002-hexagonrpcd-map-the-sensors-registry-directory.patch
+      ./patches/0003-hexagonrpcd-allow-sensor-registry-writes.patch
     ];
   });
 in
