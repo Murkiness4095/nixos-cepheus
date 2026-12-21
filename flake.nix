@@ -24,6 +24,10 @@
       url = "github:Murkiness4095/cepheus-linux/main";
       flake = false;
     };
+    phonewave = {
+      url = "github:denialwm/phonewave/0e793453f0e4241d845fc57aaf213355ba1504d4";
+      flake = false;
+    };
   };
 
   outputs =
@@ -152,6 +156,7 @@
         _module.args = {
           cepheusLinux = inputs.cepheus-linux;
           cepheusSupport = inputs.cepheus-support;
+          inherit (inputs) phonewave;
         };
       };
       nixosConfigurations.cepheus-base = base;

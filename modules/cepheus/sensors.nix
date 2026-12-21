@@ -2,26 +2,21 @@
 #
 # The sensors (ICM4x6xx accelerometer/gyro, AK991x compass, TCS3701 light/prox,
 # VL53L1 ToF) are not on the AP's I2C buses: the SLPI firmware owns them and
-# exposes them over QMI/QRTR. hexagonrpcd serves the sensor configuration and
-# registry files to the DSP, libssc speaks the QMI sensor protocol and
-# iio-sensor-proxy exposes the result on D-Bus for Denial's auto-rotation.
+# exposes them over QMI/QRTR. hexagonrpcd serves sensor configuration and
+# registry files to the DSP; steinerd reads the sensor core and publishes its
+# readings on D-Bus for Denial's auto-rotation.
 {
   lib,
   pkgs,
   cepheusSupport,
+  phonewave,
   ...
 }:
 let
   sensorData = pkgs.callPackage ../../packages/cepheus-sensor-data.nix {
     inherit cepheusSupport;
   };
-  # hardware.sensor.iio would add hid-sensor-hub (a USB HID sensor hub we do
-  # not have) to the initrd; the SLPI sensors need no AP-side kernel module.
-  iioSensorProxy = pkgs.iio-sensor-proxy.overrideAttrs (old: {
-    patches = (old.patches or [ ]) ++ [
-      ../../packages/iio-sensor-proxy/0104-wait-for-sensor-devices.patch
-    ];
-  });
+  steinerd = pkgs.callPackage ../../packages/steinerd.nix { inherit phonewave; };
   # sns_reg reads sns_reg_version, file1/file2 and sns_reg_ctrl
   # next to the registry directory, so the whole persist tree must be
   # served instead of only its registry/ child.
@@ -34,13 +29,9 @@ let
   });
 in
 {
-  environment.systemPackages = [ iioSensorProxy ];
-  services.dbus.packages = [ iioSensorProxy ];
-  services.udev.packages = [ iioSensorProxy ];
-  systemd.packages = [
-    iioSensorProxy
-    hexagonrpc
-  ];
+  environment.systemPackages = [ steinerd ];
+  services.dbus.packages = [ steinerd ];
+  systemd.packages = [ hexagonrpc steinerd ];
 
   # hexagonrpcd-sdsp runs as this user and serves the SLPI's file requests.
   users.groups.fastrpc = { };
@@ -86,22 +77,17 @@ in
     '';
   };
 
-  # iio-sensor-proxy must not claim a sensor before the file server attached.
-  systemd.services."iio-sensor-proxy" = {
+  # steinerd discovers the Snapdragon Sensor Core on QRTR service 400 and
+  # exposes its readings on org.steinerd, which Denial consumes directly.
+  # The sensor DSP needs hexagonrpcd to serve its configuration before it
+  # starts; steinerd waits for the DSP service and reconnects after restarts.
+  systemd.services.steinerd = {
+    wantedBy = [ "multi-user.target" ];
     wants = [ "hexagonrpcd-sdsp.service" ];
     after = [ "hexagonrpcd-sdsp.service" ];
-    serviceConfig = {
-      Restart = "on-failure";
-      # The SLPI needs a few seconds after hexagonrpcd attaches before its
-      # sensor list answers QMI discovery; a failed early probe is not
-      # retried until the next udev event.
-      ExecStartPre = "${pkgs.coreutils}/bin/sleep 8";
-    };
   };
 
   services.udev.extraRules = ''
     SUBSYSTEM=="misc", KERNEL=="fastrpc-sdsp*", GROUP="fastrpc", MODE="0660"
-    # The accelerometer axes match the device axes (vendor .orient is +x+y+z).
-    SUBSYSTEM=="misc", KERNEL=="fastrpc-sdsp*", ENV{IIO_SENSOR_PROXY_TYPE}+="ssc-accel", ENV{ACCEL_MOUNT_MATRIX}="1, 0, 0; 0, 1, 0; 0, 0, 1", TAG+="systemd", ENV{SYSTEMD_WANTS}+="hexagonrpcd-sdsp.service"
   '';
 }

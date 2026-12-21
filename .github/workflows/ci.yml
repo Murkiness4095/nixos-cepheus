@@ -85,7 +85,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.variant == 'denial'
         run: |
           bash ci/cache.sh build denial
-          cachix_out=$(nix build --out-link "$RUNNER_TEMP/cachix-cli" --print-out-paths .#cachix)
+          cachix_out=$(nix build --no-link --print-out-paths .#cachix)
           test -x "$cachix_out/bin/cachix"
           echo "CACHIX_BIN=$cachix_out/bin/cachix" >> "$GITHUB_ENV"
 
@@ -112,7 +112,7 @@ jobs:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
         run: |
           : "${CACHIX_AUTH_TOKEN:?Missing Cachix token for kernel}"
-          cachix_out=$(nix build --out-link "$RUNNER_TEMP/cachix-cli" --print-out-paths .#cachix)
+          cachix_out=$(nix build --no-link --print-out-paths .#cachix)
           test -x "$cachix_out/bin/cachix"
           # Push only the kernel image output and modules. The kernel derivation
           # also has a "dev" output; pushing every output uploads headers and
@@ -135,16 +135,18 @@ jobs:
         with:
           stage: system
 
-      - name: Publish the sensor daemon
-        if: github.event_name == 'push'
+      - name: Publish sensor services
+        if: github.event_name != 'pull_request'
         env:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
         run: |
           : "${CACHIX_AUTH_TOKEN:?Missing Cachix token for the sensor daemon}"
-          cachix_out=$(nix build --out-link "$RUNNER_TEMP/cachix-cli" --print-out-paths .#cachix)
-          hexagonrpc=$(nix-store -qR "$(realpath result-toplevel)" | grep -m1 '/hexagonrpc-[^/]*$')
-          test -n "$hexagonrpc"
-          "$cachix_out/bin/cachix" push nixos-cepheus "$hexagonrpc"
+          cachix_out=$(nix build --no-link --print-out-paths .#cachix)
+          closure=$(nix-store -qR "$(realpath result-toplevel)")
+          hexagonrpc=$(grep -m1 '/hexagonrpc-[^/]*$' <<<"$closure")
+          steinerd=$(grep -m1 '/steinerd-[^/]*$' <<<"$closure")
+          test -n "$hexagonrpc" && test -n "$steinerd"
+          "$cachix_out/bin/cachix" push nixos-cepheus "$hexagonrpc" "$steinerd"
 
       - name: Build ESP and root filesystem for artifacts only
         if: github.event_name != 'pull_request'

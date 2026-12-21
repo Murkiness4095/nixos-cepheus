@@ -67,12 +67,30 @@
         "type": "github"
       }
     },
+    "phonewave": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797873044,
+        "narHash": "sha256-eiUKZX8g8SLk1rmiieZxERj8HMfl45Rpdr7KYdf9DqI=",
+        "owner": "denialwm",
+        "repo": "phonewave",
+        "rev": "0e793453f0e4241d845fc57aaf213355ba1504d4",
+        "type": "github"
+      },
+      "original": {
+        "owner": "denialwm",
+        "repo": "phonewave",
+        "rev": "0e793453f0e4241d845fc57aaf213355ba1504d4",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "cepheus-linux": "cepheus-linux",
         "cepheus-support": "cepheus-support",
         "denial-source": "denial-source",
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs",
+        "phonewave": "phonewave"
       }
     }
   },
