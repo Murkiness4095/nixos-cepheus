@@ -18,7 +18,9 @@ let
   # hardware.sensor.iio would add hid-sensor-hub (a USB HID sensor hub we do
   # not have) to the initrd; the SLPI sensors need no AP-side kernel module.
   iioSensorProxy = pkgs.iio-sensor-proxy.overrideAttrs (old: {
-    patches = (old.patches or [ ]) ++ [ ../../packages/iio-sensor-proxy/0104-wait-for-sensor-devices.patch ];
+    patches = (old.patches or [ ]) ++ [
+      ../../packages/iio-sensor-proxy/0104-wait-for-sensor-devices.patch
+    ];
   });
 in
 {
@@ -43,18 +45,47 @@ in
       # Clear ExecStart= from hexagonrpc's packaged unit before overriding it.
       ExecStart = [
         ""
-        "${pkgs.hexagonrpc}/bin/hexagonrpcd -f /dev/fastrpc-sdsp -d sdsp -s -R ${sensorData}/share/qcom/cepheus"
+        "${pkgs.hexagonrpc}/bin/hexagonrpcd -f /dev/fastrpc-sdsp -d sdsp -s -R /var/lib/qcom/cepheus"
       ];
       Restart = "always";
       RestartSec = "3";
     };
   };
 
+  # The DSP writes temp.json back into the registry tree, so hexagonrpcd
+  # cannot serve the read-only store path directly. Seed a mutable copy
+  # whenever the packaged data changes.
+  systemd.services."cepheus-sensors-data" = {
+    description = "Seed the Qualcomm SSC sensor data served to the SLPI";
+    before = [ "hexagonrpcd-sdsp.service" ];
+    requiredBy = [ "hexagonrpcd-sdsp.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    script = ''
+      src=${sensorData}/share/qcom/cepheus
+      if [ "$(cat /var/lib/qcom/cepheus/.nix-source 2>/dev/null)" != "$src" ]; then
+        mkdir -p /var/lib/qcom/cepheus
+        find /var/lib/qcom/cepheus -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
+        cp -r --no-preserve=mode,ownership "$src"/. /var/lib/qcom/cepheus/
+        echo "$src" > /var/lib/qcom/cepheus/.nix-source
+        chown -R fastrpc:fastrpc /var/lib/qcom/cepheus
+      fi
+    '';
+  };
+
   # iio-sensor-proxy must not claim a sensor before the file server attached.
   systemd.services."iio-sensor-proxy" = {
     wants = [ "hexagonrpcd-sdsp.service" ];
     after = [ "hexagonrpcd-sdsp.service" ];
-    serviceConfig.Restart = "on-failure";
+    serviceConfig = {
+      Restart = "on-failure";
+      # The SLPI needs a few seconds after hexagonrpcd attaches before its
+      # sensor list answers QMI discovery; a failed early probe is not
+      # retried until the next udev event.
+      ExecStartPre = "${pkgs.coreutils}/bin/sleep 8";
+    };
   };
 
   services.udev.extraRules = ''
