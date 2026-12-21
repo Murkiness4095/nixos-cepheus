@@ -1,7 +1,8 @@
 本项目是针对设备Xiaomi9（外号米酒）代号cepheus的标准 nixos + uefi移植
 
 目标是让米9基于nixos+denial-monile+droidloom改造成真正可日用的Linux手机
-
+由于米9的Linux主线内核太烂，没有的驱动就移植现有的或者参考安卓那边重写或者逆向
+写驱动代码要质量，不能能跑就行级别，也不能先凑合再优化
 
 不要在本机进行任何构建行为，所有镜像一律走github action ci
 
