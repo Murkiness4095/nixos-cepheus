@@ -93,7 +93,7 @@ jobs:
         run: nix build --no-link .#checks.aarch64-linux.esp-layout
 
       - name: Build Denial on ARM64 for dependency updates
-        if: github.event_name == 'pull_request' && github.head_ref == 'automation/update-denial-nixpkgs'
+        if: github.event_name == 'pull_request' && github.head_ref == 'automation/update-denial'
         run: nix build --no-link -L .#packages.aarch64-linux.denial
 
       # No post-build hook. Only the explicit kernel and Denial pushes get a token.

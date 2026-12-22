@@ -65,14 +65,24 @@ nix flake check --no-build --all-systems
 
 ## Dependency updates
 
-GitHub Actions checks Denial for new numbered upstream releases every day and
-opens a dedicated PR as soon as one is available. Nixpkgs is updated separately
-every Friday at 10:23 Singapore time (02:23 UTC). Each updater preserves an
-existing PR on its own branch and supports manual dispatch on the default
-branch.
+[Update Denial](../.github/workflows/update-denial.yml) polls every five
+minutes and opens or refreshes one PR on `automation/update-denial` as soon as
+a new numbered Denial release exists. A quiet poll only reads the release feed.
+The PR updates the flake pin, `flake.lock`, and `packages/denial/release.json`,
+and native ARM64 CI builds the Denial package on it. `ci/update-denial.py
+--check` prints a newer tag without changing files; run it without arguments to
+apply the update locally. If a relay already hears about releases, dispatch the
+`denial-release` event to start the run immediately instead.
+
+Nixpkgs is updated separately every Friday at 10:23 Singapore time (02:23 UTC)
+by [Update nixpkgs](../.github/workflows/update-nixpkgs.yml). Each updater
+preserves an existing PR on its own branch and supports manual dispatch on the
+default branch.
 
 Install the dependency update GitHub App on this repository with write access
 to Contents and Pull requests. Set the Actions variable
 `CEPHEUS_UPDATE_APP_CLIENT_ID` and secret `CEPHEUS_UPDATE_APP_PRIVATE_KEY`.
-PRs opened with the app token trigger native ARM64 CI. Review each build
-before merging.
+PRs opened with the app token trigger native ARM64 CI, and
+[Enable PR auto-merge](../.github/workflows/enable-auto-merge.yml) merges them
+once the required checks pass. Without the App, the updater only emits a
+warning. Review each build before merging.

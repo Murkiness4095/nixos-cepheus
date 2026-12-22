@@ -1,15 +1,15 @@
 {
-  "tag": "v0.7.6",
+  "tag": "v0.7.7",
   "assets": {
     "aarch64-linux": {
       "arch": "aarch64",
-      "shell": "sha256:52f6a403552ddfb5aae6b22defb6fbdef496257cef43a5a6b052b52fdebd126a",
-      "engine": "sha256:f6f7ee34f3a1730801895255c73821ddba8e1e5d0e0cf651244ace2e717fa5a1"
+      "shell": "sha256:9c9caf38a5e157725a4d6567da24c7e7027529d3e44df230482ceddf13aca539",
+      "engine": "sha256:1051171103b956292c1d41387cfa3f07a08eb23adf5b90ebb6c7c3b5421bb8a8"
     },
     "x86_64-linux": {
       "arch": "x86_64",
-      "shell": "sha256:1d0f291c28eda068ff2546cd0e097e3bc2e0a85a38e53b641c93da38aff375ff",
-      "engine": "sha256:c37fa500319f33f2cf3e006b4365674ba0943a3a853930f502cf794db99f9ac7"
+      "shell": "sha256:93a5c9004dbf2f085c239ce3ae51a64510c4cf0ec578a881eeca373935e1e938",
+      "engine": "sha256:04ff1c552a8600c522d360f457f0b2095dc8c373913a5dc0682764fb060a4bc3"
     }
   }
 }
