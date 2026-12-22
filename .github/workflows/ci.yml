@@ -159,9 +159,14 @@ jobs:
           : "${CACHIX_AUTH_TOKEN:?Missing Cachix token for the sensor daemon}"
           cachix_out=$(nix build --no-link --print-out-paths .#cachix)
           closure=$(nix-store -qR "$(realpath result-toplevel)")
-          hexagonrpc=$(grep -m1 '/hexagonrpc-[^/]*$' <<<"$closure")
-          steinerd=$(grep -m1 '/steinerd-[^/]*$' <<<"$closure")
-          test -n "$hexagonrpc" && test -n "$steinerd"
+          sensor_path() {
+            grep -Em1 "^/nix/store/[0-9a-z]{32}-$1-[0-9][^/]*$" <<<"$closure" || {
+              printf 'Missing %s in the NixOS system closure\n' "$1" >&2
+              return 1
+            }
+          }
+          hexagonrpc=$(sensor_path hexagonrpc)
+          steinerd=$(sensor_path steinerd)
           "$cachix_out/bin/cachix" push nixos-cepheus "$hexagonrpc" "$steinerd"
 
       - name: Build ESP and root filesystem for artifacts only
