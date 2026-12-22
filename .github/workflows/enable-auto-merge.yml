@@ -1,18 +1,29 @@
 name: Enable PR auto-merge
 
+# `pull_request_target` is rejected at startup on this public repository, so
+# this workflow reacts to the ordinary `pull_request` event instead. The job
+# only calls `gh pr merge --auto`; it never checks out or runs the PR's code.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
 
 permissions:
   contents: write
   pull-requests: write
 
+# One run per PR: a newer commit supersedes the pending enable.
+concurrency:
+  group: enable-auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   enable:
     if: github.event.pull_request.base.ref == github.event.repository.default_branch && !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     steps:
+      # --auto is accepted while checks still run, so no waiting is needed:
+      # GitHub merges once the required checks pass. Enabling it repeatedly
+      # is a no-op, which keeps re-runs on every push harmless.
       - name: Enable squash auto-merge
         env:
           GH_TOKEN: ${{ github.token }}
