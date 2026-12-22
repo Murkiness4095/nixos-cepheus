@@ -30,8 +30,8 @@ let
     conf_dir="''${XDG_CONFIG_HOME:-$HOME/.config}/fcitx5/conf"
     conf_file="$conf_dir/waylandim.conf"
     if [ ! -e "$conf_file" ]; then
-      mkdir -p "$conf_dir"
-      cat > "$conf_file" <<'EOF'
+      ${pkgs.coreutils}/bin/mkdir -p "$conf_dir"
+      ${pkgs.coreutils}/bin/cat > "$conf_file" <<'EOF'
 DetectApplication=True
 PreferKeyEvent=True
 PersistentVirtualKeyboard=True
@@ -43,12 +43,12 @@ EOF
     ${config.programs.droidloom.package}/bin/droidloomctl wait >/dev/null 2>&1 || true
     adb_bin="${pkgs.android-tools}/bin/adb"
     target="10.177.0.2:5555"
-    for _ in $(seq 1 30); do
+    for _ in $(${pkgs.coreutils}/bin/seq 1 30); do
       if "$adb_bin" -s "$target" get-state >/dev/null 2>&1; then
         break
       fi
       "$adb_bin" connect "$target" >/dev/null 2>&1 || true
-      sleep 1
+      ${pkgs.coreutils}/bin/sleep 1
     done
     "$adb_bin" -s "$target" shell '
       set -e
@@ -152,7 +152,13 @@ in
             user = "greeter";
           };
           initial_session = {
-            command = "${config.programs.denial.package}/bin/denial-session --start-locked";
+            # A warm reboot can bring the DSI connector up substantially later
+            # than greetd. Give DRM enough time before denial-session resolves
+            # the card, otherwise it exits with "no usable DRM card".
+            command = "${pkgs.writeShellScript "cepheus-denial-session" ''
+              export DENIAL_DISPLAY_WAIT=120
+              exec ${config.programs.denial.package}/bin/denial-session --start-locked "$@"
+            ''} --start-locked";
             user = config.services.displayManager.autoLogin.user;
           };
         };
