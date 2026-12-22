@@ -60,8 +60,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: cachix/install-nix-action@v27
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
         with:
+          install_url: https://releases.nixos.org/nix/nix-2.35.6/install
           extra_nix_config: |
             experimental-features = nix-command flakes
             narinfo-cache-negative-ttl = 0
@@ -72,13 +73,28 @@ jobs:
       - name: Evaluate image and check initrd drivers
         run: |
           nix eval --impure --json --file ci/plan.nix > "$RUNNER_TEMP/cepheus-plan.json"
-          nix flake check --no-build
+
+      - name: Evaluate NixOS configurations
+        run: |
+          for configuration in cepheus-base cepheus cepheus-denial cepheus-denial-gapps; do
+            echo "::group::$configuration"
+            nix eval --raw ".#nixosConfigurations.$configuration.config.system.build.toplevel.drvPath"
+            echo
+            echo "::endgroup::"
+          done
+
+      - name: Check tmpfs layout
+        run: nix build --no-link .#checks.aarch64-linux.tmpfs-layout
 
       - name: Test cache export and restore
         run: bash ci/test-cache.sh
 
       - name: Test ESP layout
         run: nix build --no-link .#checks.aarch64-linux.esp-layout
+
+      - name: Build Denial on ARM64 for dependency updates
+        if: github.event_name == 'pull_request' && github.head_ref == 'automation/update-denial-nixpkgs'
+        run: nix build --no-link -L .#packages.aarch64-linux.denial
 
       # No post-build hook. Only the explicit kernel and Denial pushes get a token.
       - name: Build or restore Denial
