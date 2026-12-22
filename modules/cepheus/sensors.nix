@@ -17,12 +17,11 @@ let
     inherit cepheusSupport;
   };
   steinerd = pkgs.callPackage ../../packages/steinerd.nix { inherit phonewave; };
-  # sns_reg reads sns_reg_version, file1/file2 and sns_reg_ctrl
-  # next to the registry directory, so the whole persist tree must be
-  # served instead of only its registry/ child.
+  # Keep the upstream virtual registry directory layout. The DSP expects
+  # /persist/sensors/registry/registry/<file>; the writable registry patches
+  # handle updates to the mapped files without flattening that path.
   hexagonrpc = pkgs.hexagonrpc.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [
-      ./patches/0002-hexagonrpcd-map-the-sensors-registry-directory.patch
       ./patches/0003-hexagonrpcd-allow-sensor-registry-writes.patch
       ./patches/0004-hexagonrpcd-handle-large-and-repeated-file-writes.patch
     ];
