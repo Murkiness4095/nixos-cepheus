@@ -1,18 +1,42 @@
 name: Enable PR auto-merge
 
+# `pull_request_target` is rejected at startup on this public repository, so
+# this workflow reacts to the ordinary `pull_request` event instead. The job
+# only calls `gh pr merge --auto`; it never checks out or runs the PR's code.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
 
 permissions:
   contents: write
   pull-requests: write
 
+# One run per PR: a newer commit supersedes the pending enable.
+concurrency:
+  group: enable-auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   enable:
     if: github.event.pull_request.base.ref == github.event.repository.default_branch && !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     steps:
+      # Auto-merge cannot be requested while checks still run, and enabling it
+      # repeatedly is a no-op, so wait for the head commit's checks to settle.
+      - name: Wait for the head commit's checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          for _ in $(seq 1 90); do
+            pending=$(gh api "repos/$REPOSITORY/commits/$HEAD_SHA/check-runs" \
+              --jq '[.check_runs[] | select(.status != "completed")] | length')
+            [[ "$pending" == 0 ]] && exit 0
+            sleep 20
+          done
+          echo "::warning title=Auto-merge not enabled::Checks were still running after 30 minutes."
+
       - name: Enable squash auto-merge
         env:
           GH_TOKEN: ${{ github.token }}
