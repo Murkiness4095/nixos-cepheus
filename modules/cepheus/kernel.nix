@@ -14,7 +14,10 @@ let
   kernelSrc = pkgs.applyPatches {
     name = "cepheus-linux-patched";
     src = cepheusLinux;
-    patches = [ ./patches/0001-fastrpc-map-the-DSP-SID-window.patch ];
+    patches = [
+      ./patches/0001-fastrpc-map-the-DSP-SID-window.patch
+      ./patches/0006-ath10k-use-cepheus-modem-board-data.patch
+    ];
   };
 
   # Same parse as nixpkgs' internal readConfig, passed explicitly so
