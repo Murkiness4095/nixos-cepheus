@@ -136,7 +136,7 @@ jobs:
           stage: system
 
       - name: Publish sensor services
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && env.CEPHEUS_VARIANT == 'denial'
         env:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
         run: |
