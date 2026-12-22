@@ -1,0 +1,59 @@
+--- a/hexagonrpcd/rpcd_builder.c
++++ b/hexagonrpcd/rpcd_builder.c
+@@ -111,9 +111,11 @@ static struct hexagonfs_dirent *hfs_map_or_empty(const char *name, const char *path)
+ struct hexagonfs_dirent *construct_root_dir(const char *prefix, const char *dsp)
+ {
+-	char *acdbdata, *dsp_libs, *sns_cfg, *sns_reg, *sns_reg_config, *socinfo;
++	char *acdbdata, *dsp_libs, *sns_cfg, *sns_reg, *sns_reg_config, *socinfo;
++	char *sns_reg_file1, *sns_reg_file2, *sns_reg_version, *sns_reg_ctrl;
+ 	size_t n_prefix;
+ 	struct hexagonfs_dirent *persist_dir, *vendor_dir, *sns_dir;
+@@ -121,6 +123,10 @@ struct hexagonfs_dirent *construct_root_dir(const char *prefix, const char *dsp)
+ 	sns_cfg = malloc(n_prefix + strlen(SENSORS_CONFIG) + 1);
+ 	sns_reg = malloc(n_prefix + strlen(SENSORS_REGISTRY) + 1);
+ 	sns_reg_config = malloc(n_prefix + strlen(SNS_REG_CONFIG) + 1);
++	sns_reg_file1 = malloc(n_prefix + strlen(SENSORS_REGISTRY) + strlen("file1") + 1);
++	sns_reg_file2 = malloc(n_prefix + strlen(SENSORS_REGISTRY) + strlen("file2") + 1);
++	sns_reg_version = malloc(n_prefix + strlen(SENSORS_REGISTRY) + strlen("sns_reg_version") + 1);
++	sns_reg_ctrl = malloc(n_prefix + strlen(SENSORS_REGISTRY) + strlen("sns_reg_ctrl") + 1);
+ 	socinfo = malloc(n_prefix + strlen(SYSFS_SOCINFO) + 1);
+@@ -143,6 +149,34 @@ struct hexagonfs_dirent *construct_root_dir(const char *prefix, const char *dsp)
+ 		strcat(sns_reg_config, SNS_REG_CONFIG);
+ 	}
++
++	if (sns_reg_file1 != NULL) {
++		strcpy(sns_reg_file1, prefix);
++		strcat(sns_reg_file1, SENSORS_REGISTRY);
++		strcat(sns_reg_file1, "file1");
++	}
++
++	if (sns_reg_file2 != NULL) {
++		strcpy(sns_reg_file2, prefix);
++		strcat(sns_reg_file2, SENSORS_REGISTRY);
++		strcat(sns_reg_file2, "file2");
++	}
++
++	if (sns_reg_version != NULL) {
++		strcpy(sns_reg_version, prefix);
++		strcat(sns_reg_version, SENSORS_REGISTRY);
++		strcat(sns_reg_version, "sns_reg_version");
++	}
++
++	if (sns_reg_ctrl != NULL) {
++		strcpy(sns_reg_ctrl, prefix);
++		strcat(sns_reg_ctrl, SENSORS_REGISTRY);
++		strcat(sns_reg_ctrl, "sns_reg_ctrl");
++	}
+@@ -160,9 +194,13 @@ struct hexagonfs_dirent *construct_root_dir(const char *prefix, const char *dsp)
+ 	 */
+ 	persist_dir = hfs_mkdir("persist", 1,
+ 				hfs_mkdir("sensors", 1,
+-					hfs_mkdir("registry", 1,
++					hfs_mkdir("registry", 5,
++						hfs_map("file1", sns_reg_file1),
++					 hfs_map("file2", sns_reg_file2),
++					 hfs_map("sns_reg_version", sns_reg_version),
++					 hfs_map("sns_reg_ctrl", sns_reg_ctrl),
+ 					 hfs_map("registry", sns_reg)
+ 				)
+ 			)
