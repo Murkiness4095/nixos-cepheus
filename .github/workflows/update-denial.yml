@@ -1,11 +1,14 @@
 name: Update Denial
 
-# GitHub cannot deliver another repository's release event to this one, so a
-# short schedule is the fastest reliable trigger. The `repository_dispatch`
-# entry lets a relay that learns about a release sooner start the run at once.
+# GitHub cannot deliver another repository's release event to this one, so
+# polling is the only trigger. GitHub throttles and drops runs scheduled more
+# often than every few minutes, and Denial releases about every one to three
+# days, so 15 minutes is both reliable and prompt enough. The
+# `repository_dispatch` entry lets a relay that learns about a release sooner
+# start the run at once.
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '*/15 * * * *'
   repository_dispatch:
     types: [denial-release]
   workflow_dispatch:

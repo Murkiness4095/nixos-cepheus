@@ -65,9 +65,9 @@ nix flake check --no-build --all-systems
 
 ## Dependency updates
 
-[Update Denial](../.github/workflows/update-denial.yml) polls every five
-minutes and opens or refreshes one PR on `automation/update-denial` as soon as
-a new numbered Denial release exists. A quiet poll only reads the release feed.
+[Update Denial](../.github/workflows/update-denial.yml) polls every 15 minutes
+and opens or refreshes one PR on `automation/update-denial` as soon as a new
+numbered Denial release exists. A quiet poll only reads the release feed.
 The PR updates the flake pin, `flake.lock`, and `packages/denial/release.json`,
 and native ARM64 CI builds the Denial package on it. `ci/update-denial.py
 --check` prints a newer tag without changing files; run it without arguments to
