@@ -114,19 +114,27 @@ stdenv.mkDerivation {
       cp -a "$stage/usr/." "$out/"
     done
 
+    # Each desktop file and unit references only the libraries it needs, so
+    # replace what is present and then verify nothing still points to /usr/lib.
     for desktop in "$out/share/applications/"*.desktop; do
       substituteInPlace "$desktop" \
-        --replace-fail '/usr/lib/denial-apps/' "$out/lib/denial-apps/" \
-        --replace-fail '/usr/lib/vector5/' "$out/lib/vector5/"
+        --replace '/usr/lib/denial-apps/' "$out/lib/denial-apps/" \
+        --replace '/usr/lib/vector5/' "$out/lib/vector5/"
     done
 
     for unit in "$out/lib/systemd/"{system,user}/*.service; do
       if [ -f "$unit" ]; then
         substituteInPlace "$unit" \
-          --replace-fail '/usr/lib/denial-apps/' "$out/lib/denial-apps/" \
-          --replace-fail '/usr/lib/vector5/' "$out/lib/vector5/"
+          --replace '/usr/lib/denial-apps/' "$out/lib/denial-apps/" \
+          --replace '/usr/lib/vector5/' "$out/lib/vector5/"
       fi
     done
+
+    if grep -REn --include='*.desktop' --include='*.service' \
+         '/usr/lib/(denial-apps|vector5)/' "$out/share/applications" "$out/lib/systemd"; then
+      echo "error: unrewritten /usr/lib references above" >&2
+      exit 1
+    fi
 
     runHook postInstall
   '';
