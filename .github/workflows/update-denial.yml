@@ -48,6 +48,15 @@ jobs:
             echo "Denial $tag is newer than packages/denial/release.json."
           fi
 
+      - name: Refresh the official mobile app manifest
+        run: |
+          set -euo pipefail
+          command -v zstd >/dev/null || {
+            sudo apt-get update
+            sudo apt-get install --yes zstd
+          }
+          python3 ci/update-denial-apps.py
+
       - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
         if: steps.release.outputs.tag != ''
         with:
@@ -56,13 +65,17 @@ jobs:
 
       - name: Refresh the Denial pin
         if: steps.release.outputs.tag != ''
-        id: pins
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           export NIX_CONFIG="access-tokens = github.com=$GH_TOKEN"
           python3 ci/update-denial.py
+
+      - name: Check for changes
+        id: pins
+        run: |
+          set -euo pipefail
           git diff --check
           if ! git diff --quiet; then
             echo 'changed=true' >> "$GITHUB_OUTPUT"
@@ -94,16 +107,13 @@ jobs:
           branch: ${{ env.UPDATE_BRANCH }}
           delete-branch: true
           title: Update Denial
-          commit-message: Update Denial to ${{ steps.release.outputs.tag }}
+          commit-message: Update Denial release and mobile apps
           body: |
-            Follow the newest numbered Denial release: refresh the flake pin,
-            its lock entry, and the published shell and Flutter engine hashes.
-
-            Tag: `${{ steps.release.outputs.tag }}`
-
-            Native ARM64 CI builds the Denial package, and auto-merge lands the
-            update once the required checks pass.
+            Follow upstream's numbered shell releases and official ARM64 phone
+            repository. Native ARM64 CI builds the shell and mobile apps before
+            the update merges.
           add-paths: |
             flake.nix
             flake.lock
             packages/denial/release.json
+            packages/denial/apps.json

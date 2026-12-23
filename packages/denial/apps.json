@@ -1,0 +1,37 @@
+{
+  "repository": "https://packages.denialwm.org/phone/aarch64",
+  "packages": {
+    "denial-app-calls": {
+      "file": "denial-app-calls-2026.12.22.r246-1-aarch64.pkg.tar.zst",
+      "hash": "sha256-/1hktgC3PO5bb6RcT/4eibJcqF9q/bEyPREmrMJNaTY="
+    },
+    "denial-app-camera": {
+      "file": "denial-app-camera-2026.12.22.r246-1-aarch64.pkg.tar.zst",
+      "hash": "sha256-opcSzosirYMxmHmEz4Nsd3qZUPQWljjlHu5JT5Nrpyw="
+    },
+    "denial-app-clock": {
+      "file": "denial-app-clock-2026.12.22.r246-1-aarch64.pkg.tar.zst",
+      "hash": "sha256-JZ8InGOT84xPVrRDBm4SHLhC9IDplzQxNj2ZBwoR2OU="
+    },
+    "denial-app-files": {
+      "file": "denial-app-files-2026.12.22.r246-1-aarch64.pkg.tar.zst",
+      "hash": "sha256-SOJQ9jQYEgtW1Fac+hhvRGM4ObMFCgMvhQrSf6f/ji8="
+    },
+    "denial-app-gallery": {
+      "file": "denial-app-gallery-2026.12.22.r246-1-aarch64.pkg.tar.zst",
+      "hash": "sha256-hzQFvW3vNUmsSR3o2hsr7vYXWgt2HCDh9GGcEil9+/I="
+    },
+    "denial-app-messages": {
+      "file": "denial-app-messages-2026.12.22.r246-1-aarch64.pkg.tar.zst",
+      "hash": "sha256-TVQY3vRVEQvQKhc7jvRSZIlwG3YmtAcOIroqw2trvuU="
+    },
+    "denial-app-sensors": {
+      "file": "denial-app-sensors-2026.12.22.r246-1-aarch64.pkg.tar.zst",
+      "hash": "sha256-IvYccn4O8an3/EUeCQxQp81BAkAQCsxnA62AAX0d6Bo="
+    },
+    "vector5": {
+      "file": "vector5-2026.12.22.r2-1-aarch64.pkg.tar.zst",
+      "hash": "sha256-s2FZsrAmiMqH71IbTuOToOsKKe3GbN0U3VnSvyIXxA4="
+    }
+  }
+}

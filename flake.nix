@@ -166,6 +166,8 @@
       nixosConfigurations.cepheus-denial = denial;
       nixosConfigurations.cepheus-denial-gapps = denialGapps;
       packages.aarch64-linux.denial = denial.config.programs.denial.package;
+      packages.aarch64-linux.denial-mobile-apps =
+        nixpkgs.legacyPackages.aarch64-linux.callPackage ./packages/denial-mobile-apps.nix { };
       packages.aarch64-linux.droidloom = denial.config.programs.droidloom.package;
       packages.aarch64-linux.droidloom-gapps = denialGapps.config.programs.droidloom.package;
 
