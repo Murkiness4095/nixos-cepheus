@@ -30,7 +30,6 @@
   nss,
   pango,
   pipewire,
-  stdenvNoCC,
   vulkan-loader,
   wayland,
 }:
@@ -94,7 +93,7 @@ stdenv.mkDerivation {
     nss
     pango
     pipewire
-    stdenvNoCC.cc.lib
+    stdenv.cc.cc.lib
     vulkan-loader
     wayland
   ];
