@@ -15,9 +15,11 @@ runCommand "alsa-ucm-cepheus" { } ''
 
   # Ensure MultiMedia1 has a backend DAI enabled when probing HiFi, and
   # match the DTS slimcap-dai-link (SLIMBUS_0_TX) instead of SLIMBUS_5_TX.
+  # The TX mixer is named "<frontend> Mixer <backend>" by q6routing, unlike
+  # the RX mixer which is "<backend> Audio Mixer <frontend>".
   substituteInPlace "$out/xiaomi/cepheus/HiFi.conf" \
     --replace-fail $'Value {\n\t\tTQ "HiFi"\n\t}' $'Value {\n\t\tTQ "HiFi"\n\t}\n\tEnableSequence [\n\t\tcset "name=\x27QUAT_MI2S_RX Audio Mixer MultiMedia1\x27 1"\n\t]\n\tDisableSequence [\n\t\tcset "name=\x27QUAT_MI2S_RX Audio Mixer MultiMedia1\x27 0"\n\t]' \
-    --replace-fail 'SLIMBUS_5_TX' 'SLIMBUS_0_TX'
+    --replace-fail 'SLIMBUS_5_TX Audio Mixer MultiMedia1' 'MultiMedia1 Mixer SLIMBUS_0_TX'
 
   # The CS35L41 speaker amp comes up at 0 dB: drive the analogue stage to its
   # 15/20 setting and the digital stage to the level the port was tuned with.

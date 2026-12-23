@@ -12,6 +12,7 @@
 }:
 let
   denialPkg = pkgs.callPackage ../packages/denial.nix { inherit denial-source; };
+  denialMobileApps = pkgs.callPackage ../packages/denial-mobile-apps.nix { };
   noVkIcd = pkgs.writeText "denial-no-vk-icd.json" (
     builtins.toJSON {
       file_format_version = "1.0.0";
@@ -27,16 +28,16 @@ let
     && config.i18n.inputMethod.enable
     && config.i18n.inputMethod.type == "fcitx5";
   fcitx5WaylandImInit = pkgs.writeShellScript "fcitx5-waylandim-init" ''
-    conf_dir="''${XDG_CONFIG_HOME:-$HOME/.config}/fcitx5/conf"
-    conf_file="$conf_dir/waylandim.conf"
-    if [ ! -e "$conf_file" ]; then
-      ${pkgs.coreutils}/bin/mkdir -p "$conf_dir"
-      ${pkgs.coreutils}/bin/cat > "$conf_file" <<'EOF'
-DetectApplication=True
-PreferKeyEvent=True
-PersistentVirtualKeyboard=True
-EOF
-    fi
+        conf_dir="''${XDG_CONFIG_HOME:-$HOME/.config}/fcitx5/conf"
+        conf_file="$conf_dir/waylandim.conf"
+        if [ ! -e "$conf_file" ]; then
+          ${pkgs.coreutils}/bin/mkdir -p "$conf_dir"
+          ${pkgs.coreutils}/bin/cat > "$conf_file" <<'EOF'
+    DetectApplication=True
+    PreferKeyEvent=True
+    PersistentVirtualKeyboard=True
+    EOF
+        fi
   '';
   droidloomImeSetup = pkgs.writeShellScript "droidloom-ime-setup" ''
     set -eu
@@ -74,17 +75,22 @@ in
       programs.droidloom.enable = lib.mkDefault true;
       hardware.graphics.enable = lib.mkDefault true;
       services.libinput.enable = lib.mkDefault true;
+      environment.systemPackages = [ denialMobileApps ];
+      systemd.packages = [ denialMobileApps ];
 
       i18n.inputMethod = lib.mkIf pkgs.stdenv.hostPlatform.isAarch64 {
         enable = lib.mkDefault true;
         type = lib.mkDefault "fcitx5";
         fcitx5 = {
           waylandFrontend = lib.mkDefault true;
-          addons = lib.mkDefault (with pkgs; [
-            fcitx5-rime
-            fcitx5-gtk
-            libsForQt5.fcitx5-qt
-          ]);
+          addons = lib.mkDefault (
+            with pkgs;
+            [
+              fcitx5-rime
+              fcitx5-gtk
+              libsForQt5.fcitx5-qt
+            ]
+          );
         };
       };
 
@@ -119,17 +125,19 @@ in
 
       # Ensure Droidloom's Android IME bridge is active even if the container's
       # boot-time droidloom-ime-setup raced or was skipped on first boot.
-      systemd.user.services.droidloom-ime-setup = lib.mkIf (config.programs.droidloom.enable && useFcitx) {
-        description = "Configure Droidloom Android host IME bridge";
-        after = [ "droidloom.service" ];
-        partOf = [ "droidloom.service" ];
-        wantedBy = [ "droidloom.service" ];
-        serviceConfig = {
-          Type = "oneshot";
-          RemainAfterExit = true;
-          ExecStart = droidloomImeSetup;
-        };
-      };
+      systemd.user.services.droidloom-ime-setup =
+        lib.mkIf (config.programs.droidloom.enable && useFcitx)
+          {
+            description = "Configure Droidloom Android host IME bridge";
+            after = [ "droidloom.service" ];
+            partOf = [ "droidloom.service" ];
+            wantedBy = [ "droidloom.service" ];
+            serviceConfig = {
+              Type = "oneshot";
+              RemainAfterExit = true;
+              ExecStart = droidloomImeSetup;
+            };
+          };
 
       assertions = [
         {
