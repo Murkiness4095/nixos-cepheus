@@ -207,14 +207,15 @@
  		dma_buf_unmap_attachment_unlocked(map->attach, map->table,
  						  DMA_BIDIRECTIONAL);
  		dma_buf_detach(map->buf, map->attach);
-@@ -414,6 +578,7 @@
- 
- static void fastrpc_buf_free(struct fastrpc_buf *buf)
- {
+@@ -435,6 +600,8 @@ static void fastrpc_buf_free(struct fastrpc_buf *buf)
+ 	if (!buf)
+ 		return;
+
 +	fastrpc_sid_unmap(buf->dev, &buf->sid_mapping);
- 	dma_free_coherent(buf->dev, buf->size, buf->virt,
- 			  fastrpc_ipa_to_dma_addr(buf->fl->cctx, buf->dma_addr));
- 	kfree(buf);
++
+ 	if (buf->virt) {
+ 		dma_addr_t dma_addr = buf->dma_addr;
+
 @@ -464,8 +629,18 @@
  
  	buf = *obuf;

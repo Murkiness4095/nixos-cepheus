@@ -3,18 +3,18 @@
     "cepheus-linux": {
       "flake": false,
       "locked": {
-        "lastModified": 1798015282,
-        "narHash": "sha256-haqWB+CUZ/jOzrXGUKmFEDep3/RIGjttuWODPHkqb/I=",
-        "owner": "Murkiness4095",
-        "repo": "cepheus-linux",
-        "rev": "721dfdaf0404530316aba1a1063918d3bfaef8bf",
-        "type": "github"
+        "lastModified": 1798051568,
+        "narHash": "sha256-ISgAxtF8B888L+t7hJ8+uP+3Xubvpt+3W7OU/0o8zBk=",
+        "ref": "main",
+        "rev": "e9433dc2881f0d283856dbda4baed66b56b556df",
+        "revCount": 40,
+        "type": "git",
+        "url": "https://github.com/Murkiness4095/cepheus-linux"
       },
       "original": {
-        "owner": "Murkiness4095",
         "ref": "main",
-        "repo": "cepheus-linux",
-        "type": "github"
+        "type": "git",
+        "url": "https://github.com/Murkiness4095/cepheus-linux"
       }
     },
     "cepheus-support": {

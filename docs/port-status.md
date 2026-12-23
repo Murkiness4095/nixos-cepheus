@@ -44,6 +44,14 @@
 
 加入[声明式无线配置](configuration.md#wi-fi)后在手机上原生构建第 3 代 tmpfs 系统。独立测试启动项重启后，约第 22 秒 WCN3990 初始化完成，第 25 秒自动关联已保存的 2412 MHz 热点。默认路由经 `wlan0`，`curl --interface wlan0 https://nixos.org` 返回 HTTP 200。USB SSH 恢复，双栈防火墙仅在 `usb0` 放行 TCP 22。已将 `cepheus-wifi2.conf` 设为默认，保留第 2 代 `cepheus-tmpfs.conf` 回退。两次启动中分别观察到 4 个和 0 个残留触点。
 
+### 关机后自动重启
+
+实机发起关机后曾自行重启。内核 [FastRPC 修复](https://github.com/Murkiness4095/cepheus-linux/commit/ef9299ace0dad3352691c087cc93965b15d8f275) 解决了关机释放缓冲区时的一次空指针异常，但没消除自动重启。诊断构建需要固定到包含该修复的内核版本。
+
+一次强制关机进入了 `kernel_power_off()`，但没记录到从 `kernel_shutdown_prepare()` 返回。另一次持久日志最后写到 UFS 的 `0:0:0:49488`；该实验在逐设备关机路径里同步写盘，可能改变关机行为，不能据此判定是 UFS 回调卡住。
+
+下一轮用 GitHub Actions 构建包含 FastRPC 修复和 hung-task 检测的内核，保留原启动项。仅在诊断启动中将 `kernel.hung_task_timeout_secs` 设为 15、`kernel.hung_task_check_interval_secs` 设为 5，保持 `kernel.hung_task_panic=0`。先复测正常关机，重新启动后检查 `/sys/fs/pstore` 和 `/var/lib/systemd/pstore` 的 `console-ramoops-*`。如果没有栈，不能据此排除内核阻塞：检测器只能在调度器仍工作时报告卡在 D 状态的任务，且复位可能清除 ramoops。需要逐设备日志时，在诊断启动项加 `initcall_debug loglevel=7`，用内核已有的日志，不在关机回调里写盘。验收以正常关机后保持断电、随后可手动开机，以及普通重启和存储读写无回归为准。
+
 ### 音频服务注册
 
 `f74b5c3` 上 ADSP 在运行，`apr_audio_svc` 已绑定 `qcom,apr`，但 `/sys/bus/aprbus/devices` 为空。`qcom_pd_mapper` 探测返回 `-16`。原内核中的 `qcom_pdm_add_domain` 已为所有域注册 `tms/servreg`，WLAN 域又显式注册了一次，命中重复检查并返回 `-EBUSY`。[补丁](https://github.com/Murkiness4095/cepheus-linux/commit/8748ee91adecfa801c67d8cb46c04597ae55a174)删除重复项，保留 SM8150 的全部 10 个不同服务与域组合。新内核实测出现 4 个 APR 服务和 `X9` 声卡，`MultiMedia1` 和 `MultiMedia2` 均有播放及录音设备。WCD934x 仍有中断和 efuse 告警。
@@ -56,7 +64,7 @@
 - **TX 混音控件名**：q6routing 的 TX 混音器命名为 `<前端> Mixer <后端>`（`MultiMedia1 Mixer SLIMBUS_0_TX`），原 UCM 写成 RX 的命名格式（`SLIMBUS_0_TX Audio Mixer MultiMedia1`），该 cset 从未生效。[UCM 打包](../packages/alsa-ucm-cepheus.nix) 已修正。
 - **麦克风受阻**：HiFi profile 探测时先后启动播放和采集，SLIM `TX0` 的 AFE 端口（`0x4001`）启动被 DSP 拒绝（`ADSP_EALREADY`），整个 HiFi profile 被判为不支持，采集 PCM 打不开。
   - 已排除：`hw:0,0`、`hw:0,1` 采集单独可打开；Android 侧没有在录音（`curActiveCount: 0`）；停掉 `droidloom-audio` 无效；重启后依旧；SLIM 总线中断正常计数、两个从设备已注册。
-  - 待查：DSP 侧 SLIM TX 端口的状态与固件配置，可能需要核对厂家的 AFE 端口参数。
+  - 同次启动中 WCD934x 打印了两次芯片 ID，第二次申请同一父 IRQ 返回 `-EBUSY`。测试内核修正了 SLIMbus probe 重复通知 `UP` 的路径，但尚未验证它是否也能恢复采集。验收时应检查多次冷启动的 IRQ 注册，并验证内置麦克风录音确实有信号、录音期间扬声器仍可播放；仅出现 ALSA PCM 节点不算通过。
 
 当前手机上 `~/.config/systemd/user/wireplumber.service.d/ucm.conf` 指向一份去掉了麦克风设备的持久 UCM 副本，只为保住扬声器。采集问题在内核侧解决后应删除这个 drop-in，回到系统 UCM。
 
@@ -72,8 +80,8 @@
 | 触控（FTS521） | 部分 | 有多指事件；偶发残留触点待查 |
 | 按键、电源键 | 可用 | 音量键、电源键、resin |
 | USB（DWC3/NCM） | 可用 | USB 网络、SSH 多次重连；PD 角色切换未完整验证 |
-| Wi-Fi（WCN3990 / ath10k） | 部分 | 2.4 GHz 已联网；5 GHz 认证超时 |
-| 蓝牙（WCN3990 / btqca） | 部分 | 能上电、扫描；缺 `qca/crbtfw01.tlv` 固件，未测配对 |
+| Wi-Fi（WCN3990 / ath10k） | 部分 | 2.4 GHz 已联网；能扫描到 5 GHz 接入点（含 5180 MHz），但 5 GHz 认证超时待查；AP 模式（热点）实测可启动 |
+| 蓝牙（WCN3990 / btqca） | 未支持 | 控制器 ROM 版本 `0x1001` 需要 `qca/crbtfw01.tlv`，linux-firmware 与 cepheus-support 都没有该文件，`bluetoothctl power on` 失败 |
 | 音频播放（CS35L41 扬声器） | 可用 | 见[音频与 SLIM 采集](#音频与-slim-采集) |
 | 耳机/耳麦检测 | 部分 | 耳机插孔输入设备存在；输出通路未验证 |
 | 音频采集（WCD9340 麦克风） | 未支持 | SLIM TX AFE 端口启动被 DSP 拒绝 |
@@ -88,8 +96,9 @@
 | 相机（CAMSS） | 未支持 | 没有 video/media 节点 |
 | NFC（NXP NCI） | 未支持 | 没有 nfc 类节点 |
 | 指纹 | 未支持 | 设备树中没有指纹节点 |
-| 蜂窝调制解调器 | 未支持 | 没有 WWAN 节点；仅启动 modem 供 Wi-Fi 使用 |
-| 定位（GPS） | 未支持 | 未接入 |
+| 蜂窝调制解调器（移动数据） | 未支持 | 没有 WWAN 节点，ModemManager 无设备；仅启动 modem 供 Wi-Fi 使用 |
+| 定位（GPS） | 未支持 | 没有 GNSS 节点 |
+| 通知 | 可用 | Denial 实现 `org.freedesktop.Notifications`，capabilities 为 `actions body icon-static persistence` |
 | 振动、接近传感器等 PMIC 外设 | 未验证 | 视具体节点而定 |
 
 ## 通过 USB 复查
