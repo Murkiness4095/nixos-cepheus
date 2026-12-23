@@ -48,6 +48,23 @@ modules = [
 
 [设备模块](../modules/denial.nix) 选择 ARM64 对应的 Denial 包，设置 `DENIAL_SHELL_PROFILE=mobile`，不修改 Nix 缓存或信任设置。`hardware.graphics.enable` 提供图形驱动运行环境。已有登录管理器的用户可保留原配置。需要自动进入锁屏会话时，参考[镜像的 greetd 配置](../hosts/cepheus/denial.nix)，并核对登录用户名。尚未实测米 9 的 Denial 会话。
 
+### 手机应用
+
+Denial 的手机应用（通话、相机、时钟、文件、相册、信息、传感器和 Vector5）不通过应用商店安装，而是作为 Nix 包 [denial-mobile-apps](../packages/denial-mobile-apps.nix) 声明式安装。启用 `nixosModules.denial` 后，[设备模块](../modules/denial.nix) 会把它加入 `environment.systemPackages` 和 `systemd.packages`，桌面菜单和随附的 systemd 用户服务随之出现。
+
+- **来源**：[官方 ARM64 仓库](https://packages.denialwm.org/phone/aarch64) 的预编译包（`.pkg.tar.zst`），版本与哈希记录在 [apps.json](../packages/denial/apps.json)。
+- **打包**：解包后保留二进制不动，用 `autoPatchelfHook` 补上 Nix 的 ELF 解释器和库路径；Wayland、EGL、GBM、Vulkan 这类运行时 `dlopen` 的库通过 `runtimeDependencies` 写入 RUNPATH。
+- **更新**：[更新 Denial 工作流](../.github/workflows/update-denial.yml) 每 15 分钟检查一次，有新版本时由 [ci/update-denial-apps.py](../ci/update-denial-apps.py) 从官方包数据库刷新 `apps.json`，与 shell 版本一起开 PR，CI 通过后自动合并。
+
+本地刷新清单（需要 `zstd`）：
+
+```sh
+python3 ci/update-denial-apps.py
+git diff -- packages/denial/apps.json
+```
+
+单独构建该包：`nix build .#packages.aarch64-linux.denial-mobile-apps`。应用打不开或闪退时，先在终端运行菜单里的 `Exec` 命令查看报错，常见原因是运行时库没有进 RUNPATH。
+
 ## Droidloom 桌面容器
 
 Droidloom 由 `programs.droidloom.enable` 打开。`programs.droidloom.user` 指定 Android 容器归属的桌面用户；未设置时使用 `cepheus.username`。首次配置需要 root 写入 `/etc/droidloom` 和 `/var/lib/droidloom`，而本移植的 `/etc` 位于 tmpfs，每次启动都会丢失，所以模块在启动时以 root 运行 `droidloom-package-helper setup`，并在 `droidloomd.service` 之前完成。它不阻塞 greetd：即使 Android 容器初始化缓慢或失败，Denial 桌面仍能启动。
