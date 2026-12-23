@@ -3,16 +3,16 @@
     "cepheus-linux": {
       "flake": false,
       "locked": {
-        "lastModified": 1798047755,
+        "lastModified": 1798051568,
         "narHash": "sha256-ISgAxtF8B888L+t7hJ8+uP+3Xubvpt+3W7OU/0o8zBk=",
-        "ref": "diag/cepheus-poweroff",
-        "rev": "8eccf4a18edafc3ee44d69fa80c9815d356f0d46",
-        "revCount": 42,
+        "ref": "main",
+        "rev": "e9433dc2881f0d283856dbda4baed66b56b556df",
+        "revCount": 40,
         "type": "git",
         "url": "https://github.com/Murkiness4095/cepheus-linux"
       },
       "original": {
-        "ref": "diag/cepheus-poweroff",
+        "ref": "main",
         "type": "git",
         "url": "https://github.com/Murkiness4095/cepheus-linux"
       }

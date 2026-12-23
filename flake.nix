@@ -21,7 +21,7 @@
     };
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     cepheus-linux = {
-      url = "git+https://github.com/Murkiness4095/cepheus-linux?ref=diag/cepheus-poweroff";
+      url = "git+https://github.com/Murkiness4095/cepheus-linux?ref=main";
       flake = false;
     };
     phonewave = {
