@@ -5,7 +5,14 @@
 # placeholder driver. TuneD exposes the same org.freedesktop.UPower.PowerProfiles
 # and net.hadess.PowerProfiles D-Bus interfaces that Denial uses, while actually
 # tuning the three CPU clusters and the Adreno 640 GPU devfreq node.
-{ lib, ... }:
+#
+# TuneD remembers the selected profile in /etc/tuned, and this port keeps /etc
+# on tmpfs, so the choice would be lost on every boot. The state files are
+# symlinked into /var/lib instead, which is where tuned keeps everything else.
+{
+  lib,
+  ...
+}:
 {
   services.upower.enable = lib.mkDefault true;
 
@@ -63,4 +70,11 @@
       };
     };
   };
+
+  # /etc is tmpfs here, so keep TuneD's selection in the persistent /var/lib.
+  systemd.tmpfiles.rules = [
+    "L+ /etc/tuned/active_profile - - - - /var/lib/tuned/active_profile"
+    "L+ /etc/tuned/profile_mode - - - - /var/lib/tuned/profile_mode"
+    "L+ /etc/tuned/ppd_base_profile - - - - /var/lib/tuned/ppd_base_profile"
+  ];
 }
