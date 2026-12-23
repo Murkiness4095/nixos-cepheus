@@ -72,8 +72,8 @@
 | 触控（FTS521） | 部分 | 有多指事件；偶发残留触点待查 |
 | 按键、电源键 | 可用 | 音量键、电源键、resin |
 | USB（DWC3/NCM） | 可用 | USB 网络、SSH 多次重连；PD 角色切换未完整验证 |
-| Wi-Fi（WCN3990 / ath10k） | 部分 | 2.4 GHz 已联网；5 GHz 认证超时 |
-| 蓝牙（WCN3990 / btqca） | 部分 | 能上电、扫描；缺 `qca/crbtfw01.tlv` 固件，未测配对 |
+| Wi-Fi（WCN3990 / ath10k） | 部分 | 2.4 GHz 已联网；能扫描到 5 GHz 接入点（含 5180 MHz），但 5 GHz 认证超时待查；AP 模式（热点）实测可启动 |
+| 蓝牙（WCN3990 / btqca） | 未支持 | 控制器 ROM 版本 `0x1001` 需要 `qca/crbtfw01.tlv`，linux-firmware 与 cepheus-support 都没有该文件，`bluetoothctl power on` 失败 |
 | 音频播放（CS35L41 扬声器） | 可用 | 见[音频与 SLIM 采集](#音频与-slim-采集) |
 | 耳机/耳麦检测 | 部分 | 耳机插孔输入设备存在；输出通路未验证 |
 | 音频采集（WCD9340 麦克风） | 未支持 | SLIM TX AFE 端口启动被 DSP 拒绝 |
@@ -88,8 +88,9 @@
 | 相机（CAMSS） | 未支持 | 没有 video/media 节点 |
 | NFC（NXP NCI） | 未支持 | 没有 nfc 类节点 |
 | 指纹 | 未支持 | 设备树中没有指纹节点 |
-| 蜂窝调制解调器 | 未支持 | 没有 WWAN 节点；仅启动 modem 供 Wi-Fi 使用 |
-| 定位（GPS） | 未支持 | 未接入 |
+| 蜂窝调制解调器（移动数据） | 未支持 | 没有 WWAN 节点，ModemManager 无设备；仅启动 modem 供 Wi-Fi 使用 |
+| 定位（GPS） | 未支持 | 没有 GNSS 节点 |
+| 通知 | 可用 | Denial 实现 `org.freedesktop.Notifications`，capabilities 为 `actions body icon-static persistence` |
 | 振动、接近传感器等 PMIC 外设 | 未验证 | 视具体节点而定 |
 
 ## 通过 USB 复查
