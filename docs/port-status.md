@@ -1,6 +1,6 @@
 # 小米 9 真机验证记录
 
-[返回首页](../README.md) · [启动与恢复](boot.md) · [设备配置](configuration.md)
+[返回首页](../README.md) · [刷机教程](flash.md) · [启动与恢复](boot.md) · [设备配置](configuration.md)
 
 2026-12-17，按维护电脑时间记录。测试机的 RTC 时间异常。系统基于 [TTY 构建 49858754080](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/49858754080) 和实机 UFS 修正，随后启用当时的整目录绑定配置（与当前按路径持久化的单文件模板不同）。[Denial 构建 49863924441](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/49863924441) 成功，以下硬件结果均来自 TTY。
 
@@ -36,7 +36,7 @@
 | 休眠、时钟 | RTC1 闹钟唤醒 s2idle 成功一次，SSH 恢复。存在 GENI I²C、GPI 超时和无线充电驱动挂起期间访问异常。RTC0 读取失败，RTC1 年份为 1972。 |
 | 电源、蓝牙 | USB 充电期间电量上升，部分电池节点读取失败。蓝牙可上电，扫描发现 4 台设备，已关回。仍报缺 `qca/crbtfw01.tlv`。 |
 | Wi-Fi | 普通用户有 NetworkManager 管理权限。启动 modem 后出现 `wlan0`，2.4 GHz 联网通过，5180 MHz 认证超时。 |
-| 音频、传感器 | ALSA 已识别 X9，播放和录音未测。无视频节点，IIO 仅见 PMIC ADC。 |
+| 音频、传感器 | 扬声器播放可用，内置麦克风受阻（见[音频与 SLIM 采集](#音频与-slim-采集)）。无视频节点，IIO 仅见 PMIC ADC。 |
 
 ### Wi-Fi 与重启回归
 
@@ -47,6 +47,50 @@
 ### 音频服务注册
 
 `f74b5c3` 上 ADSP 在运行，`apr_audio_svc` 已绑定 `qcom,apr`，但 `/sys/bus/aprbus/devices` 为空。`qcom_pd_mapper` 探测返回 `-16`。原内核中的 `qcom_pdm_add_domain` 已为所有域注册 `tms/servreg`，WLAN 域又显式注册了一次，命中重复检查并返回 `-EBUSY`。[补丁](https://github.com/Murkiness4095/cepheus-linux/commit/8748ee91adecfa801c67d8cb46c04597ae55a174)删除重复项，保留 SM8150 的全部 10 个不同服务与域组合。新内核实测出现 4 个 APR 服务和 `X9` 声卡，`MultiMedia1` 和 `MultiMedia2` 均有播放及录音设备。WCD934x 仍有中断和 efuse 告警。
+
+### 音频与 SLIM 采集
+
+2026-12-23 排查。扬声器正常；内置麦克风打不开。
+
+- **扬声器**：`HiFi` UCM 配置生效时，CS35L41 功放按 UCM 序列配置，`内置音频 Internal Speaker` 播放正常。此前一次“没声音”是手工 drop-in 把 `ALSA_CONFIG_UCM2` 指到 `/tmp/ucm2-fix`，而 /tmp 在重启后清空，WirePlumber 拿不到 UCM，只剩 `pro-audio` profile，功放不再被配置。
+- **TX 混音控件名**：q6routing 的 TX 混音器命名为 `<前端> Mixer <后端>`（`MultiMedia1 Mixer SLIMBUS_0_TX`），原 UCM 写成 RX 的命名格式（`SLIMBUS_0_TX Audio Mixer MultiMedia1`），该 cset 从未生效。[UCM 打包](../packages/alsa-ucm-cepheus.nix) 已修正。
+- **麦克风受阻**：HiFi profile 探测时先后启动播放和采集，SLIM `TX0` 的 AFE 端口（`0x4001`）启动被 DSP 拒绝（`ADSP_EALREADY`），整个 HiFi profile 被判为不支持，采集 PCM 打不开。
+  - 已排除：`hw:0,0`、`hw:0,1` 采集单独可打开；Android 侧没有在录音（`curActiveCount: 0`）；停掉 `droidloom-audio` 无效；重启后依旧；SLIM 总线中断正常计数、两个从设备已注册。
+  - 待查：DSP 侧 SLIM TX 端口的状态与固件配置，可能需要核对厂家的 AFE 端口参数。
+
+当前手机上 `~/.config/systemd/user/wireplumber.service.d/ucm.conf` 指向一份去掉了麦克风设备的持久 UCM 副本，只为保住扬声器。采集问题在内核侧解决后应删除这个 drop-in，回到系统 UCM。
+
+## 驱动状态总表
+
+按设备树、内核配置和实机探测（2026-12-23）整理。“可用”指有实测证据，“部分”指能工作但有限制，“未支持”指没有节点或驱动未接通，“未验证”指驱动已编入但没有实机测试。
+
+| 硬件 | 状态 | 说明 |
+|---|---|---|
+| CPU、内存、UFS 存储 | 可用 | 8 核在线，读写校验一致，首启扩容 |
+| 显示屏（EA8076 DSI） | 可用 | 1080×2340，背光可调 |
+| Adreno 640 GPU | 可用 | Mesa 离屏 OpenGL ES 3.2 通过；桌面合成未验证 |
+| 触控（FTS521） | 部分 | 有多指事件；偶发残留触点待查 |
+| 按键、电源键 | 可用 | 音量键、电源键、resin |
+| USB（DWC3/NCM） | 可用 | USB 网络、SSH 多次重连；PD 角色切换未完整验证 |
+| Wi-Fi（WCN3990 / ath10k） | 部分 | 2.4 GHz 已联网；5 GHz 认证超时 |
+| 蓝牙（WCN3990 / btqca） | 部分 | 能上电、扫描；缺 `qca/crbtfw01.tlv` 固件，未测配对 |
+| 音频播放（CS35L41 扬声器） | 可用 | 见[音频与 SLIM 采集](#音频与-slim-采集) |
+| 耳机/耳麦检测 | 部分 | 耳机插孔输入设备存在；输出通路未验证 |
+| 音频采集（WCD9340 麦克风） | 未支持 | SLIM TX AFE 端口启动被 DSP 拒绝 |
+| 充电（SMB2 / PM8150B） | 可用 | USB 充电时电量上升 |
+| 无线充电（IDTP9220） | 未验证 | 驱动已编入，无测试 |
+| 电池电量计（QCOM FG） | 部分 | `qcom-battery` 可读；部分电池节点读取失败 |
+| RTC | 部分 | RTC1 可定时唤醒；RTC0 读取失败，年份异常 |
+| 休眠（s2idle） | 部分 | 能唤醒；日志有 I²C 超时 |
+| 闪光灯（PM8150L） | 可用 | `white:flash` LED 存在 |
+| 振动马达 | 未支持 | 没有对应的输入/触觉节点 |
+| 姿态传感器（IMU/磁力计） | 未支持 | 设备树未接入；IIO 仅有 PMIC ADC |
+| 相机（CAMSS） | 未支持 | 没有 video/media 节点 |
+| NFC（NXP NCI） | 未支持 | 没有 nfc 类节点 |
+| 指纹 | 未支持 | 设备树中没有指纹节点 |
+| 蜂窝调制解调器 | 未支持 | 没有 WWAN 节点；仅启动 modem 供 Wi-Fi 使用 |
+| 定位（GPS） | 未支持 | 未接入 |
+| 振动、接近传感器等 PMIC 外设 | 未验证 | 视具体节点而定 |
 
 ## 通过 USB 复查
 
@@ -74,6 +118,6 @@ sudo journalctl -b -k | grep -Ei 'firmware|adreno|msm|fts|adsp|ath10k|bluetooth|
 1. [ ] **验证整套镜像。** 保留现有 ESP 和系统世代，单独验证新 ESP、ext4 首启、拔线冷启动和进入橙狐。
 2. [x] **验证双栈防火墙自动启动。** 已核对模块、规则与 USB SSH。
 3. [ ] **复测触控和休眠。** 跟踪启动时的残留触点，复测挂起、唤醒、触控、USB 恢复及待机耗电。
-4. [ ] **恢复无线和音频。** 排查 5 GHz 认证超时和随机 MAC，验证更多信道。核实蓝牙固件版本后测配对。核对音频路由后再测扬声器、麦克风和蓝牙音频。
-5. [ ] **补齐外设测试。** 姿态传感器、相机、指纹、蜂窝、定位、OTG、快充、无线充电及续航均待验证。
+4. [ ] **恢复无线和音频。** 排查 5 GHz 认证超时和随机 MAC，验证更多信道。核实蓝牙固件版本后测配对。扬声器已通过，还需解决麦克风采集（SLIM TX AFE 端口）并测蓝牙音频。
+5. [ ] **补齐外设测试。** 姿态传感器、相机、指纹、NFC、蜂窝、定位、OTG、快充、无线充电及续航均待验证。
 6. [ ] **TTY 回归后再测 Denial。** 验证 Mobile 会话、触控坐标与手势、硬件合成、锁屏及唤醒。双系统暂缓。
