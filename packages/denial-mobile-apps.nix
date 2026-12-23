@@ -98,6 +98,21 @@ stdenv.mkDerivation {
     wayland
   ];
 
+  # gpui loads Wayland, EGL/GLES, GBM and Vulkan at runtime with dlopen(), so
+  # they never appear in DT_NEEDED and autoPatchelf would not add them to the
+  # RUNPATH. List them as runtime dependencies so the apps can find them.
+  runtimeDependencies = [
+    libX11
+    libdrm
+    libgbm
+    libGL
+    libxcb
+    libxkbcommon
+    mesa
+    vulkan-loader
+    wayland
+  ];
+
   # These are prebuilt aarch64 packages. Keep the binaries intact and apply
   # the Nix ELF interpreter and library paths in postFixup.
   dontAutoPatchelf = true;
