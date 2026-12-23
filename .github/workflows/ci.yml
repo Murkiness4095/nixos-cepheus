@@ -42,12 +42,39 @@ jobs:
     runs-on: ubuntu-24.04-arm
     permissions:
       contents: read
+      pull-requests: read
     env:
       CEPHEUS_VARIANT: ${{ inputs.variant || 'tty' }}
       CEPHEUS_GAPPS: ${{ (inputs.variant == 'denial' && inputs.with_gapps) && 'true' || 'false' }}
       CEPHEUS_USERNAME: ${{ github.event.inputs.username || 'cepheus' }}
       CEPHEUS_PASSWORD: ${{ github.event.inputs.password || 'cepheus' }}
     steps:
+      - name: Require an open PR for non-main image builds
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          GH_SHA: ${{ github.sha }}
+          GH_REF: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          pull_request=$(gh api \
+            --header 'Accept: application/vnd.github+json' \
+            "repos/$GH_REPO/commits/$GH_SHA/pulls" \
+            --jq "[.[] | select(.state == \"open\" and .base.ref == \"main\" and .head.sha == \"$GH_SHA\")] | first // empty")
+
+          if [ -z "$pull_request" ]; then
+            echo "::error::Refusing to build an image from $GH_REF at $GH_SHA: no open PR targets this exact commit. Open or update a PR first, then rerun the workflow."
+            exit 1
+          fi
+
+          pr_url=$(jq -r '.url' <<<"$pull_request")
+          pr_number=$(jq -r '.number' <<<"$pull_request")
+          echo "Validated open PR #$pr_number ($pr_url) for $GH_SHA."
+          echo "PR_NUMBER=$pr_number" >> "$GITHUB_ENV"
+          echo "PR_URL=$pr_url" >> "$GITHUB_ENV"
+
       - name: Validate GApps selection
         if: github.event_name == 'workflow_dispatch' && inputs.variant == 'denial'
         run: |
@@ -181,6 +208,9 @@ jobs:
           ln -s "$(realpath result-esp)" dist/esp.img
           ln -s "$(realpath result-kernel/Image)" dist/Image
           (cd dist && sha256sum Image esp.img rootfs.img > SHA256SUMS)
+          printf 'commit=%s\nvariant=%s\npr=%s\n' \
+            "$GITHUB_SHA" "$CEPHEUS_VARIANT" "${PR_URL:-none}" \
+            > dist/BUILD-INFO
 
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
