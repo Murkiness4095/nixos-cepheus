@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# Exercise the packer with a temporary FAT filesystem and fixture files only.
+# Exercise the packer and migration with temporary fixture files only.
 set -euo pipefail
 packer=$(realpath "$(dirname "$0")/../modules/cepheus/make-esp.sh")
-legacy=$(dirname "$packer")/legacy-esp.sh
+legacy=${1:?expected the packaged ESP migration executable}
+run_legacy() {
+  env -i PATH= "$legacy" "$@"
+}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"
@@ -46,15 +49,16 @@ cp board.dtb esp/EFI/nixos/cepheus.dtb
 sed 's@/EFI/cepheus/@/EFI/nixos/@g' primary > esp/loader/entries/nixos.conf
 cp esp/loader/entries/nixos.conf esp/loader/entries/cepheus-ufs.conf
 printf 'linux /EFI/nixos/managed.efi\n' > esp/loader/entries/nixos-generation.conf
-if bash "$legacy" check esp; then exit 1; fi
+if run_legacy check esp; then exit 1; fi
 mkdir esp/EFI/cepheus-legacy
 echo conflict > esp/EFI/cepheus-legacy/Image
-if bash "$legacy" migrate esp; then exit 1; fi
+if run_legacy migrate esp; then exit 1; fi
 grep -Fx 'linux /EFI/nixos/Image' esp/loader/entries/cepheus-ufs.conf
+# Migration can leave verified copies in place for a subsequent retry.
 rm esp/EFI/cepheus-legacy/Image
-bash "$legacy" migrate esp
-bash "$legacy" check esp
-bash "$legacy" migrate esp
+run_legacy migrate esp
+run_legacy check esp
+run_legacy migrate esp
 diff -r esp/EFI/nixos esp/EFI/cepheus-legacy
 grep -Fx 'linux /EFI/nixos/managed.efi' esp/loader/entries/nixos-generation.conf
 for entry in nixos cepheus-ufs; do

@@ -4,6 +4,9 @@
   pkgs,
   ...
 }:
+let
+  legacyEsp = lib.getExe (pkgs.callPackage ./legacy-esp.nix { });
+in
 {
   nixpkgs.hostPlatform = lib.mkDefault "aarch64-linux";
 
@@ -101,10 +104,10 @@
         # garbage collector. The migration is conservative (copy, verify,
         # atomic rewrite, originals kept), so heal them instead of blocking
         # every rebuild on the same legacy entry.
-        if ! ${pkgs.runtimeShell} ${./legacy-esp.sh} check /boot/efi; then
+        if ! ${legacyEsp} check /boot/efi; then
           echo 'Migrating legacy ESP entries to /EFI/cepheus-legacy...' >&2
-          ${pkgs.runtimeShell} ${./legacy-esp.sh} migrate /boot/efi
-          ${pkgs.runtimeShell} ${./legacy-esp.sh} check /boot/efi
+          ${legacyEsp} migrate /boot/efi
+          ${legacyEsp} check /boot/efi
         fi
         ;;
     esac

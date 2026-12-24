@@ -188,6 +188,7 @@
         platform:
         let
           pkgs = nixpkgs.legacyPackages.${platform};
+          legacyEsp = pkgs.callPackage ./modules/cepheus/legacy-esp.nix { };
         in
         {
           tmpfs-layout =
@@ -203,7 +204,7 @@
                 ];
               }
               ''
-                bash ${self}/ci/test-esp.sh
+                bash ${self}/ci/test-esp.sh ${lib.getExe legacyEsp}
                 touch "$out"
               '';
         }
