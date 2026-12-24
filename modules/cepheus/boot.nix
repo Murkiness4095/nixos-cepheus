@@ -70,23 +70,6 @@ in
       tries = lib.mkDefault 2;
     };
   };
-  # Boot counting only works if a successful boot clears the counter.
-  # Nothing pulls boot-complete.target in by default, so every boot of a
-  # good generation counted as a failure and the entry was dropped after
-  # `tries` reboots.
-  #
-  # Reaching multi-user is not enough: a generation whose session manager
-  # never starts (hung setup unit, black screen) must stay counted as a
-  # failure so the next reboot falls back to an older generation. Order the
-  # target after greetd and let systemd-bless-boot check that it is active.
-  systemd.targets.boot-complete = {
-    enable = true;
-    wantedBy = [ "default.target" ];
-    after = lib.optional config.services.greetd.enable "greetd.service";
-  };
-  systemd.services.systemd-bless-boot.serviceConfig.ExecStartPre =
-    lib.mkIf config.services.greetd.enable "${pkgs.systemd}/bin/systemctl --quiet is-active greetd.service";
-
   # qcom_wdt is available on this device. Ping it from PID 1 so a boot that
   # hangs in a D state resets instead of waiting for someone to hold the
   # power key; boot counting then demotes the failed entry on the next try.
