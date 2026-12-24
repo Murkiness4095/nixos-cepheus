@@ -4,7 +4,9 @@
 
 ## 构建和下载
 
-[build 工作流](../.github/workflows/ci.yml) 使用 ARM64 runner。推送到 `main` 默认构建 TTY，仅改 Markdown 或 `examples/` 时跳过。手动运行可选择 `tty` 或 `denial`；构建 `denial` 时需通过 `[droidloom] 带 GApps`（`with_gapps`）或 `[droidloom] 不带 GApps`（`without_gapps`，默认）二选一指定 Droidloom 是否包含 GApps。各变体的并发组独立，`cancel-in-progress` 为 `false`。PR 只做检查。
+[build 工作流](../.github/workflows/ci.yml) 使用 ARM64 runner。同仓库的非草稿 PR 通过 `images` 检查后，工作流按已检查的分支 SHA 请求 squash 合并，GitHub 执行分支保护检查。合并任务为该提交触发 `main` 的 TTY 构建，并在 Summary 记录链接。合并分支仍指向已检查的提交且没有其他 PR 以它为基底时会被清理。重跑合并任务会复用对应提交已有的构建，在该构建失败或取消时重跑。
+
+直接推送到 `main` 默认构建 TTY，仅改 Markdown 或 `examples/` 时跳过。手动运行可选择 `tty` 或 `denial`。构建 `denial` 时需通过 `[droidloom] 带 GApps`（`with_gapps`）或 `[droidloom] 不带 GApps`（`without_gapps`，默认）指定 Droidloom 是否包含 GApps。同一分支和镜像变体的构建依次运行。
 
 ```sh
 gh workflow run ci.yml --ref main -f variant=tty
@@ -22,11 +24,11 @@ gh workflow run ci.yml --ref main -f variant=denial -f with_gapps=true -f withou
 
 | 保存位置 | 内容与时机 |
 | --- | --- |
-| Cachix `nixos-cepheus` | 只允许上传内核（含模块）、Denial，以及这两者在设备上重建时需要编译的依赖。推送到 `main` 时发布内核；手动构建 Denial 时推送 `denial.path` 并验证远端签名。完整系统闭包不再上传。只有发布步骤读取 `CACHIX_AUTH_TOKEN`。 |
+| Cachix `nixos-cepheus` | `main` 构建发布内核、模块和 `cepheus-legacy-esp`，并验证远端签名。手动构建 Denial 时另发布 Denial 及所需服务。只给发布步骤提供 `CACHIX_AUTH_TOKEN`。 |
 | GitHub Actions Cache | 分三组保存内核与模块、启动模块与 initrd、NixOS 系统。每组完成后立即保存对应输出和运行时引用。 |
 | GitHub Actions Artifacts | `esp.img`、`rootfs.img`、`Image` 和 `SHA256SUMS`。完整磁盘镜像不进入新的缓存。 |
 
-Cachix 不会因为工作流改为少传内容而自动删除旧路径，体积只会在垃圾回收后下降。先对当前的内核、模块和 Denial 路径执行 `cachix pin nixos-cepheus <path>`，再执行 `cachix gc nixos-cepheus`，即可只保留这些闭包。操作需要 `CACHIX_AUTH_TOKEN`，完成后在控制台核对体积。
+Cachix 保留已上传的旧路径，直到执行垃圾回收。回收前用 `cachix pin nixos-cepheus <path>` 固定在用的内核、模块、ESP 迁移工具和 Denial 路径。操作需要 `CACHIX_AUTH_TOKEN`。
 
 [构建计划](../ci/plan.nix) 在编译前核对 initrd 驱动和内核配置。[缓存脚本](../ci/cache.sh) 用每组的完整输出路径计算键。[分阶段操作](../.github/actions/nix-stage/action.yml) 命中后导入归档并禁止本地重编。当前 TTY 和 Denial 的内核与 initrd 键相同，系统键不同。
 
@@ -82,7 +84,6 @@ default branch.
 Install the dependency update GitHub App on this repository with write access
 to Contents and Pull requests. Set the Actions variable
 `CEPHEUS_UPDATE_APP_CLIENT_ID` and secret `CEPHEUS_UPDATE_APP_PRIVATE_KEY`.
-PRs opened with the app token trigger native ARM64 CI, and
-[Enable PR auto-merge](../.github/workflows/enable-auto-merge.yml) merges them
-once the required checks pass. Without the App, the updater only emits a
-warning. Review each build before merging.
+PRs opened with the app token trigger native ARM64 CI. The
+[build workflow](../.github/workflows/ci.yml) merges them once the required
+checks pass. Without the App, the updater only emits a warning.

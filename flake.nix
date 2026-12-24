@@ -1,8 +1,7 @@
 {
   description = "NixOS on the Xiaomi Mi 9 (cepheus, Qualcomm SM8150) with UEFI";
 
-  # Lets a device rebuild pull kernel and Denial closures from the project
-  # cache without configuring substituters by hand first.
+  # Lets device rebuilds use the project binary cache.
   nixConfig = {
     extra-substituters = [ "https://nixos-cepheus.cachix.org" ];
     extra-trusted-public-keys = [
@@ -35,6 +34,8 @@
     let
       system = "x86_64-linux";
       lib = nixpkgs.lib;
+      legacyEspFor =
+        platform: nixpkgs.legacyPackages.${platform}.callPackage ./modules/cepheus/legacy-esp.nix { };
 
       base = lib.nixosSystem {
         modules = [
@@ -170,6 +171,7 @@
         nixpkgs.legacyPackages.aarch64-linux.callPackage ./packages/denial-mobile-apps.nix { };
       packages.aarch64-linux.droidloom = denial.config.programs.droidloom.package;
       packages.aarch64-linux.droidloom-gapps = denialGapps.config.programs.droidloom.package;
+      packages.aarch64-linux.cepheus-legacy-esp = legacyEspFor "aarch64-linux";
 
       inherit mkImage mkPlan;
 
@@ -179,6 +181,7 @@
         in
         {
           inherit (image) kernel rootfs esp;
+          cepheus-legacy-esp = legacyEspFor system;
           default = image.esp;
         };
 
@@ -188,7 +191,7 @@
         platform:
         let
           pkgs = nixpkgs.legacyPackages.${platform};
-          legacyEsp = pkgs.callPackage ./modules/cepheus/legacy-esp.nix { };
+          legacyEsp = self.packages.${platform}.cepheus-legacy-esp;
         in
         {
           tmpfs-layout =

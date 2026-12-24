@@ -55,19 +55,19 @@ sudo ln -sT "$(readlink -f /run/current-system)" /nix/var/nix/gcroots/cepheus-kn
 
 旧镜像的 `nixos.conf` 和部分手工项引用 `EFI/nixos/` 下的文件。标准重建会清理这些文件。新版在 `boot` 和 `switch` 前检查此类引用；发现后自动迁移并复查，不再中断重建。迁移脚本将引用的文件复制到 `EFI/cepheus-legacy/`，逐个比对后替换对应启动项，保留源文件和 `loader.conf`。同名文件内容不一致时停止，此时重建仍会失败，可在核对后手工重跑。
 
-需要先检查或手工迁移时，在移植仓库目录执行。请先备份 ESP 并核对剩余空间。
+需要先检查或手工迁移时，在米 9 的移植仓库目录执行。请先备份 ESP 并核对剩余空间。命令从 Cachix 获取 CI 已验证的 `cepheus-legacy-esp`。
 
 ```sh
 findmnt -M /boot/efi
 df -h /boot/efi
-sudo bash modules/cepheus/legacy-esp.sh check /boot/efi
+sudo nix run --max-jobs 0 .#cepheus-legacy-esp -- check /boot/efi
 ```
 
 `nixos-*.conf` 是安装器保留的命名范围，脚本跳过这些项，包括旧的 `nixos-uefi.conf`。不要用该前缀命名手工回退项；新增手工项时直接引用 `EFI/cepheus-legacy/`。
 
 ```sh
-sudo bash modules/cepheus/legacy-esp.sh migrate /boot/efi
-sudo bash modules/cepheus/legacy-esp.sh check /boot/efi
+sudo nix run --max-jobs 0 .#cepheus-legacy-esp -- migrate /boot/efi
+sudo nix run --max-jobs 0 .#cepheus-legacy-esp -- check /boot/efi
 sudo bootctl --esp-path=/boot/efi list
 df -h /boot/efi
 ```
