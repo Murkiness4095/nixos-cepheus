@@ -6,6 +6,8 @@ mode=${1:?expected check or migrate}
 cd "${2:?expected ESP mount point}"
 [[ -d loader/entries ]] || exit 0
 shopt -s nullglob
+tmp=
+trap 'if [[ -n $tmp ]]; then rm -f -- "$tmp"; fi' EXIT
 for entry in loader/entries/*.conf; do
   # nixos-*.conf belongs to the installer. The old nixos-uefi.conf is unsafe.
   [[ $entry == loader/entries/nixos-*.conf ]] && continue
@@ -32,7 +34,9 @@ for entry in loader/entries/*.conf; do
       tmp=$(mktemp "$dst.XXXXXX")
       cp "$src" "$tmp"
       cmp "$src" "$tmp"
-      mv -n "$tmp" "$dst"
+      mv -T -n "$tmp" "$dst"
+      rm -f -- "$tmp"
+      tmp=
     fi
     cmp "$src" "$dst"
   done
@@ -41,5 +45,6 @@ for entry in loader/entries/*.conf; do
   sed -E 's@^([[:space:]]*(linux|initrd|devicetree)[[:space:]]+)/EFI/nixos/@\1/EFI/cepheus-legacy/@' "$entry" > "$tmp"
   sync -f .
   mv "$tmp" "$entry"
+  tmp=
   sync -f .
 done
