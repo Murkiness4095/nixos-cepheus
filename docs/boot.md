@@ -37,9 +37,9 @@ boot.loader.systemd-boot = {
 };
 ```
 
-新生成的世代带有启动计数。系统到达 `boot-complete.target` 后由 `systemd-bless-boot` 标记成功。若连续两次都没有标记成功，下次开机应优先选择其他可用世代。卡死时仍需手动重启。计数只反映系统启动状态，不能判断触控、Wi-Fi 或桌面是否可用。
+新生成的世代带有启动计数。systemd-boot 在启动时递减计数；仅当系统以计数项启动并到达 `boot-complete.target` 时，NixOS 自带的 `systemd-bless-boot` 才会移除计数并把该项标为成功。若连续两次都没有标记成功，下次开机应优先选择其他可用世代。卡死时仍需手动重启。计数只反映系统启动状态，不能判断触控、Wi-Fi 或桌面是否可用。
 
-`boot-complete.target` 默认没有任何依赖方，`systemd-bless-boot` 因此不会运行：正常世代启动两次后也会被当作失败项跳过，表现为重启循环。[`modules/cepheus/boot.nix`](../modules/cepheus/boot.nix) 已把该目标挂到 `default.target` 下，并排在 `greetd.service` 之后；标记成功前还会检查 greetd 确实在运行。只到达 multi-user 但桌面会话根本没起来的世代保持未标记状态，计数耗尽后菜单会回退到旧世代。
+项目不重写 `boot-complete.target`，也不把 greetd 作为引导成功条件；这是 systemd 的自动引导评估链负责的事情。这样 `nixos-rebuild boot` 写入的计数项沿用 NixOS/systemd 的标准路径，不会因为项目自定义 unit 覆盖而产生另一套判定。需要桌面验收时，另行检查 `greetd.service` 和 Denial 会话；它们不是 boot-counting 的替代品。
 
 qcom 硬件看门狗在 stage 1 和 stage 2 都已从 PID 1 武装（30 秒；该驱动的默认值，请求 120 秒会被驱动拒绝，systemd 随后不会 ping），D 状态卡死的启动会自动复位，而不是无限等待。journald 另设 `SyncIntervalSec=1s`，硬复位前最后几秒的日志也会留在持久化 journal 中。早期卡死发生在持久化日志挂载之前时，stage 1 的 journal 会每 3 秒快照到 `/persist/initrd-journal.log`，下次启动后可据此定位。这些诊断设置应在早期启动问题解决后收紧或移除。
  
