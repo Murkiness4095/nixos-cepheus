@@ -64,3 +64,14 @@ grep -Fx 'linux /EFI/nixos/managed.efi' esp/loader/entries/nixos-generation.conf
 for entry in nixos cepheus-ufs; do
   sed 's@/EFI/cepheus/@/EFI/cepheus-legacy/@g' primary | cmp - esp/loader/entries/$entry.conf
 done
+
+# Force a partial write without requiring a privileged test mount.
+dd if=/dev/zero of=esp/EFI/nixos/large.efi bs=1024 count=64 status=none
+printf 'linux /EFI/nixos/large.efi\n' > large-entry
+cp large-entry esp/loader/entries/large.conf
+if (trap '' XFSZ; ulimit -f 8; run_legacy migrate esp); then exit 1; fi
+cmp large-entry esp/loader/entries/large.conf
+test -z "$(find esp/EFI/cepheus-legacy -maxdepth 1 -name 'large.efi*' -print -quit)"
+run_legacy migrate esp
+run_legacy check esp
+cmp esp/EFI/nixos/large.efi esp/EFI/cepheus-legacy/large.efi
