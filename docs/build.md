@@ -4,7 +4,7 @@
 
 ## 构建和下载
 
-[build 工作流](../.github/workflows/ci.yml) 使用 ARM64 runner。同仓库的非草稿 PR 通过 `images` 检查后，工作流按已检查的分支 SHA 请求 squash 合并，GitHub 执行分支保护检查。合并任务为该提交触发 `main` 的 TTY 构建，并在 Summary 记录链接。合并分支仍指向已检查的提交且没有其他 PR 以它为基底时会被清理。重跑合并任务会复用对应提交已有的构建，在该构建失败或取消时重跑。
+[build 工作流](../.github/workflows/ci.yml) 使用 ARM64 runner。同仓库的非草稿 PR 通过 `images` 检查后，工作流按已检查的分支 SHA 请求 squash 合并，GitHub 执行分支保护检查。合并任务为该提交触发 `main` 的 TTY 构建，并在 Summary 记录链接。合并分支仍指向已检查的提交且没有其他 PR 以它为基底时会被清理。发布验证任务等待对应 SHA 的构建成功，并检查 TTY 镜像产物。重跑合并任务会复用对应提交已有的构建，在该构建失败或取消时重跑。
 
 直接推送到 `main` 默认构建 TTY，仅改 Markdown 或 `examples/` 时跳过。手动运行可选择 `tty` 或 `denial`。构建 `denial` 时需通过 `[droidloom] 带 GApps`（`with_gapps`）或 `[droidloom] 不带 GApps`（`without_gapps`，默认）指定 Droidloom 是否包含 GApps。同一分支和镜像变体的构建依次运行。
 

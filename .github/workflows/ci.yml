@@ -249,6 +249,9 @@ jobs:
       actions: write
       contents: write
       pull-requests: write
+    outputs:
+      main_run_id: ${{ steps.main_build.outputs.run_id }}
+      merge_sha: ${{ steps.merge.outputs.sha }}
     env:
       GH_REPO: ${{ github.repository }}
       GH_TOKEN: ${{ github.token }}
@@ -280,6 +283,7 @@ jobs:
           echo "sha=$merge_sha" >> "$GITHUB_OUTPUT"
 
       - name: Ensure the merged SHA has a main build
+        id: main_build
         if: steps.merge.outputs.sha != ''
         env:
           MERGE_SHA: ${{ steps.merge.outputs.sha }}
@@ -295,17 +299,16 @@ jobs:
               echo "::error::Cannot dispatch $MERGE_SHA: main is at $main_sha."
               exit 1
             fi
-            run_url=$(gh api --method POST "repos/$GH_REPO/actions/workflows/ci.yml/dispatches" \
+            run=$(gh api --method POST "repos/$GH_REPO/actions/workflows/ci.yml/dispatches" \
               -H 'X-GitHub-Api-Version: 2026-03-10' -f ref=main \
               -f 'inputs[variant]=tty' -f "inputs[merge_sha]=$MERGE_SHA" |
-              jq -er '.html_url')
-          else
-            run_url=$(jq -er '.url' <<<"$run")
-            if jq -e '.status == "completed" and .conclusion != "success"' <<<"$run" >/dev/null; then
-              gh run rerun "$(jq -er '.databaseId' <<<"$run")"
-            fi
+              jq -ec '{databaseId: .workflow_run_id, url: .html_url}')
+          elif jq -e '.status == "completed" and .conclusion != "success"' <<<"$run" >/dev/null; then
+            gh run rerun "$(jq -er '.databaseId' <<<"$run")"
           fi
-          test -n "$run_url"
+          run_id=$(jq -er '.databaseId' <<<"$run")
+          run_url=$(jq -er '.url' <<<"$run")
+          printf 'run_id=%s\n' "$run_id" >> "$GITHUB_OUTPUT"
           printf 'Main build for %s: %s\n' "$MERGE_SHA" "$run_url" >> "$GITHUB_STEP_SUMMARY"
           echo "$run_url"
 
@@ -329,3 +332,29 @@ jobs:
           else
             echo "$PR_HEAD_REF is already deleted."
           fi
+
+  verify-main:
+    name: Verify main image publication
+    needs: merge
+    if: needs.merge.outputs.main_run_id != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      actions: read
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      MAIN_RUN_ID: ${{ needs.merge.outputs.main_run_id }}
+      MERGE_SHA: ${{ needs.merge.outputs.merge_sha }}
+    steps:
+      - name: Verify the main run and its image artifact
+        run: |
+          set -euo pipefail
+          gh run watch "$MAIN_RUN_ID" --compact --interval 15 --exit-status
+          gh api "repos/$GH_REPO/actions/runs/$MAIN_RUN_ID" |
+            jq -e --arg sha "$MERGE_SHA" '
+              .head_branch == "main" and .head_sha == $sha and .conclusion == "success"
+            '
+          gh api "repos/$GH_REPO/actions/runs/$MAIN_RUN_ID/artifacts" |
+            jq -e 'any(.artifacts[]; .name == "cepheus-tty" and (.expired | not) and .size_in_bytes > 0)'
+          printf 'Verified TTY artifact and successful cache publication for %s.\n' "$MERGE_SHA" >> "$GITHUB_STEP_SUMMARY"
