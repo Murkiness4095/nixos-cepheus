@@ -102,7 +102,9 @@ else
         cp -a stage-shell/etc "$out/"
       fi
       rm -f "$out/bin/deniald" "$out/bin/denial-portal"
-      for program in deniald denialctl denial-portal; do
+      # denial-protect-session checks for deniald in /proc/PID/comm.
+      install -Dm755 "${compositor}/bin/deniald" "$out/libexec/deniald"
+      for program in denialctl denial-portal; do
         install -m755 "${compositor}/bin/$program" "$out/bin/$program"
       done
       if [ -d "${compositor}/share" ]; then
@@ -112,7 +114,7 @@ else
       # Units belong in lib/systemd; drop any duplicate the compositor share
       # may have contributed so the /etc/systemd/user links stay unambiguous.
       rm -rf "$out/share/systemd"
-      wrapProgram "$out/bin/deniald" \
+      makeWrapper "$out/libexec/deniald" "$out/bin/deniald" \
         --set-default DENIAL_FLUTTER_BUNDLE "$out/lib/denial/flutter" \
         --set-default DENIAL_SETTINGS_BINARY "$out/lib/denial-apps/settings" \
         --set-default DENIAL_POLKIT_AGENT_BINARY "$out/lib/denial-apps/polkit" \
