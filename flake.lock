@@ -3,16 +3,16 @@
     "cepheus-linux": {
       "flake": false,
       "locked": {
-        "lastModified": 1798114964,
+        "lastModified": 1798116749,
         "narHash": "sha256-rg8u73YzwQQ/7Zjry9r3M9HGqJcCu8sr4wRf9ZCHLdU=",
-        "ref": "fix/slimbus-ngd-notifier-order",
-        "rev": "f89e1f6cad3e716149d0a9eb36b846f8ebb6fb20",
+        "ref": "main",
+        "rev": "401eb7163060ba85273408a224d523f82778d659",
         "revCount": 42,
         "type": "git",
         "url": "https://github.com/Murkiness4095/cepheus-linux"
       },
       "original": {
-        "ref": "fix/slimbus-ngd-notifier-order",
+        "ref": "main",
         "type": "git",
         "url": "https://github.com/Murkiness4095/cepheus-linux"
       }
