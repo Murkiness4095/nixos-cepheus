@@ -44,6 +44,10 @@
 
 加入[声明式无线配置](configuration.md#wi-fi)后在手机上原生构建第 3 代 tmpfs 系统。独立测试启动项重启后，约第 22 秒 WCN3990 初始化完成，第 25 秒自动关联已保存的 2412 MHz 热点。默认路由经 `wlan0`，`curl --interface wlan0 https://nixos.org` 返回 HTTP 200。USB SSH 恢复，双栈防火墙仅在 `usb0` 放行 TCP 22。已将 `cepheus-wifi2.conf` 设为默认，保留第 2 代 `cepheus-tmpfs.conf` 回退。两次启动中分别观察到 4 个和 0 个残留触点。
 
+2026-12-24 用 Linux 7.0.0-sm8150 #5 在信道 36 复测。连接 160 MHz 接入点时，WMI 返回认证帧发送状态 3，802.11 认证超时。同一台路由器提供 80 MHz 测试接入点后，手机完成 WPA2 关联和 DHCP，经 `wlan0` 连续 12 次 ping 网关均收到回复。驱动对米 9 的 WCN3990 公布最高 80 MHz，供 mac80211 在认证前为接入点选择带宽。[内核修复](https://github.com/Murkiness4095/cepheus-linux/pull/4)
+
+同一系统通过 NetworkManager 在信道 1 和 36 分别启动 20 MHz WPA2 热点。两次测试中，客户端均通过 DHCP 获取地址，可以访问手机并通过手机转发到 USB 对端。
+
 ### 关机后自动重启
 
 实机发起关机后曾自行重启。内核 [FastRPC 修复](https://github.com/Murkiness4095/cepheus-linux/commit/ef9299ace0dad3352691c087cc93965b15d8f275) 解决了关机释放缓冲区时的一次空指针异常，但没消除自动重启。诊断构建需要固定到包含该修复的内核版本。
@@ -80,7 +84,7 @@
 | 触控（FTS521） | 部分 | 有多指事件；偶发残留触点待查 |
 | 按键、电源键 | 可用 | 音量键、电源键、resin |
 | USB（DWC3/NCM） | 可用 | USB 网络、SSH 多次重连；PD 角色切换未完整验证 |
-| Wi-Fi（WCN3990 / ath10k） | 部分 | 2.4 GHz 已联网；能扫描到 5 GHz 接入点（含 5180 MHz），但 5 GHz 认证超时待查；AP 模式（热点）实测可启动 |
+| Wi-Fi（WCN3990 / ath10k） | 部分 | 2.4 GHz 和 5 GHz（80 MHz）已联网。两频段热点均通过客户端 DHCP 与 IPv4 转发测试。见[无线实测](#wi-fi-与重启回归)。 |
 | 蓝牙（WCN3990 / btqca） | 未支持 | 控制器 ROM 版本 `0x1001` 需要 `qca/crbtfw01.tlv`，linux-firmware 与 cepheus-support 都没有该文件，`bluetoothctl power on` 失败 |
 | 音频播放（CS35L41 扬声器） | 可用 | 见[音频与 SLIM 采集](#音频与-slim-采集) |
 | 耳机/耳麦检测 | 部分 | 耳机插孔输入设备存在；输出通路未验证 |
