@@ -20,7 +20,7 @@
     };
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     cepheus-linux = {
-      url = "git+https://github.com/Murkiness4095/cepheus-linux?ref=main";
+      url = "git+https://github.com/Murkiness4095/cepheus-linux?ref=fix/slimbus-ngd-notifier-order";
       flake = false;
     };
     phonewave = {
