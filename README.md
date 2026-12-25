@@ -29,7 +29,7 @@
 | 当前受阻 | 内置麦克风采集被 DSP/AFE 拒绝。两个 5 GHz 热点在 5180 MHz 认证超时。RTC 时间异常。 |
 | 尚未验收 | Denial 镜像已构建，未在米 9 上启动。桌面合成、手势、自动旋转、姿态传感器、相机、指纹、NFC、蜂窝与定位仍待验证。 |
 
-各项驱动的详细状态见[移植进度](docs/port-status.md#驱动状态总表)。
+上表记录的是 7.0 内核的实测结果，不代表 Perpetua 已通过实机验收。旧内核和配置保留在 [`linux-7.0`](https://github.com/Murkiness4095/nixos-cepheus/tree/linux-7.0)。各项驱动的详细状态见[移植进度](docs/port-status.md#驱动状态总表)。
 
 ## Denial 二进制缓存
 
@@ -50,7 +50,7 @@ nixConfig = {
 
 | 组件 | 源码与版本 | 集成方式 |
 | --- | --- | --- |
-| Linux 内核、配置和设备树 | [Murkiness4095/cepheus-linux · f3ef4c6](https://github.com/Murkiness4095/cepheus-linux/tree/f3ef4c677ab8aefbafb350e3f5dffbd530459037)，基于 [qianxiao1234/cepheus-linux · c64a93a](https://github.com/qianxiao1234/cepheus-linux/tree/c64a93adf665b1e66d33e7cca5dd458c563c9487) | 在 fork 中维护固件路径、UFS 供电、FTS521 触控、PD Mapper 和内核配置。[NixOS 模块](modules/cepheus/kernel.nix) 直接读取内核版本和配置。详见[内核维护与升级](docs/build.md#内核维护与升级)。 |
+| Linux 内核、配置和设备树 | [linux-perpetua 的 `cepheus` 分支](https://github.com/Murkiness4095/linux-perpetua/tree/cepheus) | `flake.lock` 锁定内核提交；[NixOS 模块](modules/cepheus/kernel.nix) 使用 Perpetua 的共享配置和米 9 配置片段。详见[内核维护与升级](docs/build.md#内核维护与升级)。 |
 | Mu UEFI | [Project Aloha · 2412.74](https://github.com/Project-Aloha/mu_aloha_platforms/releases/tag/2412.74) | 实机使用 `uefi-images-hana-sm8150.zip` 中的 `xiaomi-cepheus_NOSB.img`。UEFI 需单独取得，`esp.img` 不含它。 |
 | 设备固件、ALSA UCM2 | [qaz6750/linux-xiaomi-cepheus-uefi · 5eb6480](https://github.com/qaz6750/linux-xiaomi-cepheus-uefi/tree/5eb6480bd2a654e43b2d493aae0dbea2ca0b954e) | 从该米 9 Ubuntu 移植的固件目录[选取文件](packages/firmware-cepheus.nix)，合并 [UCM2 配置](packages/alsa-ucm-cepheus.nix)。`cepheus-support` 通过 fork 固定同一提交。 |
 

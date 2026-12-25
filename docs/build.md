@@ -46,20 +46,13 @@ ESP 检查使用临时 FAT 文件系统和占位文件，验证 ext4、tmpfs 启
 
 ## 内核维护与升级
 
-[Murkiness4095/cepheus-linux](https://github.com/Murkiness4095/cepheus-linux) 从 [qianxiao1234/cepheus-linux 的 c64a93a](https://github.com/qianxiao1234/cepheus-linux/tree/c64a93adf665b1e66d33e7cca5dd458c563c9487) 分出。当前 [flake.nix](../flake.nix) 固定到 [f3ef4c6](https://github.com/Murkiness4095/cepheus-linux/tree/f3ef4c677ab8aefbafb350e3f5dffbd530459037)。向内核仓库推送提交不会自动改变镜像使用的源码。
+`main` 的 `cepheus-linux` 输入跟踪 [linux-perpetua 的 `cepheus` 分支](https://github.com/Murkiness4095/linux-perpetua/tree/cepheus)，实际构建使用 `flake.lock` 中的提交。米 9 的配置片段在内核仓库的 `devices/cepheus/kernel.config`，设备树仍由 systemd-boot 加载，不嵌入内核。旧内核保留在移植仓库的 [`linux-7.0`](https://github.com/Murkiness4095/nixos-cepheus/tree/linux-7.0) 分支。
 
-| 修改内容 | 维护位置 |
-| --- | --- |
-| UFS 供电、触控引脚、GPU 和 ADSP 固件路径 | [米 9 设备树](https://github.com/Murkiness4095/cepheus-linux/blob/f3ef4c677ab8aefbafb350e3f5dffbd530459037/arch/arm64/boot/dts/qcom/sm8150-xiaomi-cepheus.dts) |
-| 触点释放、服务域注册 | [FTS521](https://github.com/Murkiness4095/cepheus-linux/blob/f3ef4c677ab8aefbafb350e3f5dffbd530459037/drivers/input/touchscreen/fts521/fts.c)、[Qualcomm PD Mapper](https://github.com/Murkiness4095/cepheus-linux/blob/f3ef4c677ab8aefbafb350e3f5dffbd530459037/drivers/soc/qcom/qcom_pd_mapper.c) |
-| 内核选项、模块和版本后缀 | [cepheus.config](https://github.com/Murkiness4095/cepheus-linux/blob/f3ef4c677ab8aefbafb350e3f5dffbd530459037/cepheus/cepheus.config) |
-| 版本推导、内核构建、initrd 固件 | [kernel.nix](../modules/cepheus/kernel.nix)、[firmware-cepheus.nix](../packages/firmware-cepheus.nix) |
-
-升级时先在内核仓库提交并推送修改。将 `flake.nix` 中 `cepheus-linux.url` 的归档地址改为新提交的完整 SHA，然后在本仓库执行以下命令。
+升级时先推送内核修改，再在移植仓库更新并提交锁文件：
 
 ```sh
 nix flake update cepheus-linux
-git diff -- flake.nix flake.lock
+git diff -- flake.lock
 nix flake check --no-build --all-systems
 ```
 

@@ -20,7 +20,7 @@
     };
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     cepheus-linux = {
-      url = "git+https://github.com/Murkiness4095/cepheus-linux?ref=main";
+      url = "github:Murkiness4095/linux-perpetua/cepheus";
       flake = false;
     };
     phonewave = {
@@ -141,7 +141,7 @@
         ) "The NixOS iptables firewall requires xt_pkttype";
         assert lib.assertMsg (
           missing == [ ]
-        ) "Check initrd drivers against cepheus.config: ${lib.concatStringsSep ", " missing}";
+        ) "Check Perpetua initrd drivers: ${lib.concatStringsSep ", " missing}";
         builtins.mapAttrs (
           name: drv:
           assert lib.assertMsg (drv.system == "aarch64-linux") "${name} requires ${drv.system}";
@@ -168,7 +168,8 @@
       nixosConfigurations.cepheus-denial-gapps = denialGapps;
       packages.aarch64-linux.denial = denial.config.programs.denial.package;
       packages.aarch64-linux.denial-mobile-apps =
-        nixpkgs.legacyPackages.aarch64-linux.callPackage ./packages/denial-mobile-apps.nix { };
+        nixpkgs.legacyPackages.aarch64-linux.callPackage ./packages/denial-mobile-apps.nix
+          { };
       packages.aarch64-linux.droidloom = denial.config.programs.droidloom.package;
       packages.aarch64-linux.droidloom-gapps = denialGapps.config.programs.droidloom.package;
       packages.aarch64-linux.cepheus-legacy-esp = legacyEspFor "aarch64-linux";
