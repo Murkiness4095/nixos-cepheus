@@ -40,8 +40,10 @@ in
     group = "fastrpc";
   };
 
+  # Start when FastRPC enumerates, even if the SDSP arrives after boot.
   systemd.services."hexagonrpcd-sdsp" = {
-    wantedBy = [ "multi-user.target" ];
+    bindsTo = [ "dev-fastrpc\\x2dsdsp.device" ];
+    after = [ "dev-fastrpc\\x2dsdsp.device" ];
     serviceConfig = {
       # Clear ExecStart= from hexagonrpc's packaged unit before overriding it.
       ExecStart = [
@@ -79,15 +81,11 @@ in
 
   # steinerd discovers the Snapdragon Sensor Core on QRTR service 400 and
   # exposes its readings on org.steinerd, which Denial consumes directly.
-  # The sensor DSP needs hexagonrpcd to serve its configuration before it
-  # starts; steinerd waits for the DSP service and reconnects after restarts.
-  systemd.services.steinerd = {
-    wantedBy = [ "multi-user.target" ];
-    wants = [ "hexagonrpcd-sdsp.service" ];
-    after = [ "hexagonrpcd-sdsp.service" ];
-  };
+  # Keep the D-Bus service available while the sensor DSP enumerates or restarts.
+  systemd.services.steinerd.wantedBy = [ "multi-user.target" ];
 
   services.udev.extraRules = ''
     SUBSYSTEM=="misc", KERNEL=="fastrpc-sdsp*", GROUP="fastrpc", MODE="0660"
+    SUBSYSTEM=="misc", KERNEL=="fastrpc-sdsp", TAG+="systemd", ENV{SYSTEMD_WANTS}+="hexagonrpcd-sdsp.service"
   '';
 }
