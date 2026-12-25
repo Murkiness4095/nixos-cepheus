@@ -170,22 +170,6 @@ jobs:
         if: github.event_name != 'pull_request'
         run: test -n "$(find result-kernelModules/lib/modules -name 'xt_pkttype.ko*' -print -quit)"
 
-      - name: Export the kernel test closure
-        if: github.event_name == 'workflow_dispatch'
-        run: |
-          set -euo pipefail
-          nix-store --query --requisites "$(realpath result-kernel)" "$(realpath result-kernelModules)" > "$RUNNER_TEMP/dsi-kernel.paths"
-          mapfile -t closure < "$RUNNER_TEMP/dsi-kernel.paths"
-          nix-store --export "${closure[@]}" | zstd -T0 > "$RUNNER_TEMP/dsi-kernel.nix-export.zst"
-
-      - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch'
-        with:
-          name: cepheus-dsi-test-kernel
-          path: ${{ runner.temp }}/dsi-kernel.nix-export.zst
-          if-no-files-found: error
-          compression-level: 0
-
       - name: Module closure and initrd
         if: github.event_name != 'pull_request'
         uses: ./.github/actions/nix-stage
