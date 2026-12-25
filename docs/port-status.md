@@ -98,10 +98,10 @@
 | 振动马达 | 未支持 | 没有对应的输入/触觉节点 |
 | 姿态传感器（IMU/磁力计） | 未支持 | 设备树未接入；IIO 仅有 PMIC ADC |
 | 相机（CAMSS） | 未支持 | 没有 video/media 节点 |
-| NFC（NXP NCI） | 未支持 | 没有 nfc 类节点 |
+| NFC（NXP NCI） | 待验证 | 已接入 I²C9 和 Linux NCI 驱动；仍需验证控制器初始化及实体标签读卡。不包含 Android 安全元件支持 |
 | 指纹 | 未支持 | 设备树中没有指纹节点 |
-| 蜂窝调制解调器（移动数据） | 未支持 | 没有 WWAN 节点，ModemManager 无设备；仅启动 modem 供 Wi-Fi 使用 |
-| 定位（GPS） | 未支持 | 没有 GNSS 节点 |
+| 蜂窝调制解调器（移动数据） | 未支持 | Qualcomm QMI 服务已可通过 QRTR 访问，但 SM8150 IPA 数据网口缺失，ModemManager 无法创建调制解调器 |
+| 定位（GPS） | 部分 | 已在真机通过 QMI LOC 启停定位会话；卫星定位和桌面应用尚未验证 |
 | 通知 | 可用 | Denial 实现 `org.freedesktop.Notifications`，capabilities 为 `actions body icon-static persistence` |
 | 振动、接近传感器等 PMIC 外设 | 未验证 | 视具体节点而定 |
 
