@@ -37,6 +37,9 @@ in
   options.cepheus.wifi.enable = lib.mkEnableOption "Mi 9 Wi-Fi using the on-device modem firmware";
 
   config = lib.mkIf config.cepheus.wifi.enable {
+    # The IPCRTR channel has an OF modalias on Cepheus, while qrtr_smd
+    # advertises rpmsg:IPCRTR. Load the transport before starting the modem.
+    boot.kernelModules = [ "qrtr_smd" ];
     hardware.firmware = [ firmware ];
     networking.modemmanager.enable = lib.mkDefault true;
     systemd.mounts = [
