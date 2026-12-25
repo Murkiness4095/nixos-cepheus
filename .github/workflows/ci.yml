@@ -7,11 +7,10 @@ on:
     paths-ignore: ['**/*.md', 'examples/**']
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
+  repository_dispatch:
+    types: [cepheus-post-merge-build]
   workflow_dispatch:
     inputs:
-      merge_sha:
-        description: Expected main commit for an automatic post-merge build
-        type: string
       variant:
         description: Image variant
         type: choice
@@ -54,9 +53,9 @@ jobs:
       CEPHEUS_PASSWORD: ${{ github.event.inputs.password || 'cepheus' }}
     steps:
       - name: Check the dispatched merge SHA
-        if: inputs.merge_sha != ''
+        if: github.event_name == 'repository_dispatch'
         env:
-          MERGE_SHA: ${{ inputs.merge_sha }}
+          MERGE_SHA: ${{ github.event.client_payload.merge_sha }}
         run: |
           if [[ $GITHUB_REF != refs/heads/main || $GITHUB_SHA != "$MERGE_SHA" ]]; then
             echo "::error::Expected main at $MERGE_SHA; got $GITHUB_REF at $GITHUB_SHA."
@@ -289,20 +288,30 @@ jobs:
           MERGE_SHA: ${{ steps.merge.outputs.sha }}
         run: |
           set -euo pipefail
-          run=$(gh run list --workflow ci.yml --branch main --commit "$MERGE_SHA" \
-            --json databaseId,displayTitle,event,status,conclusion,url \
-            --jq '[.[] | select(.displayTitle == "Build cepheus-tty (main)" and (.event == "push" or .event == "workflow_dispatch"))] | first // empty')
+          find_main_build() {
+            gh run list --workflow ci.yml --branch main --commit "$MERGE_SHA" \
+              --json databaseId,displayTitle,event,status,conclusion,url \
+              --jq '[.[] | select(.displayTitle == "Build cepheus-tty (main)" and (.event == "push" or .event == "workflow_dispatch" or .event == "repository_dispatch"))] | first // empty'
+          }
+          run=$(find_main_build)
           if [[ -z $run ]]; then
-            # GITHUB_TOKEN merges suppress push runs, but workflow_dispatch is delivered.
             main_sha=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq '.object.sha')
             if [[ $main_sha != "$MERGE_SHA" ]]; then
               echo "::error::Cannot dispatch $MERGE_SHA: main is at $main_sha."
               exit 1
             fi
-            run=$(gh api --method POST "repos/$GH_REPO/actions/workflows/ci.yml/dispatches" \
-              -H 'X-GitHub-Api-Version: 2026-03-10' -f ref=main \
-              -f 'inputs[variant]=tty' -f "inputs[merge_sha]=$MERGE_SHA" |
-              jq -ec '{databaseId: .workflow_run_id, url: .html_url}')
+            jq -n --arg sha "$MERGE_SHA" '{event_type: "cepheus-post-merge-build", client_payload: {merge_sha: $sha}}' |
+              gh api --method POST "repos/$GH_REPO/dispatches" --input -
+            # Repository dispatch returns no run ID; look up the exact commit once GitHub registers it.
+            for ((attempt = 0; attempt < 30; attempt++)); do
+              run=$(find_main_build)
+              [[ -z $run ]] || break
+              sleep 2
+            done
+            if [[ -z $run ]]; then
+              echo "::error::No main build appeared for $MERGE_SHA after dispatch."
+              exit 1
+            fi
           elif jq -e '.status == "completed" and .conclusion != "success"' <<<"$run" >/dev/null; then
             gh run rerun "$(jq -er '.databaseId' <<<"$run")"
           fi
