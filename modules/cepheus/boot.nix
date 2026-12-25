@@ -41,13 +41,13 @@ in
   # shows how far boot got. Remove once the early-boot hang is fixed.
   boot.initrd.systemd.services.cepheus-initrd-journal = {
     wantedBy = [ "initrd.target" ];
-    requires = [ "persist.mount" ];
-    after = [ "persist.mount" ];
+    requires = [ "sysroot-persist.mount" ];
+    after = [ "sysroot-persist.mount" ];
     serviceConfig = {
       Type = "simple";
       Restart = "always";
       RestartSec = 1;
-      ExecStart = "/bin/sh -c 'while :; do /bin/journalctl -b -o short-monotonic --no-pager > /persist/initrd-journal.log 2>&1; /bin/sleep 3; done'";
+      ExecStart = "/bin/sh -c 'while :; do /bin/journalctl -b -o short-monotonic --no-pager > /sysroot/persist/initrd-journal.log 2>&1; /bin/sleep 3; done'";
     };
   };
 
