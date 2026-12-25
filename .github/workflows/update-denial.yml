@@ -84,22 +84,22 @@ jobs:
       # Pull requests opened with the default token would not trigger CI, so
       # the App token is what keeps the update pipeline automatic.
       - name: Get the update bot token
-        if: steps.pins.outputs.changed == 'true' && vars.CEPHEUS_UPDATE_APP_CLIENT_ID != ''
+        if: steps.pins.outputs.changed == 'true' && vars.CEPHEUS_UPDATE_APP_ID != ''
         id: app
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
         with:
-          client-id: ${{ vars.CEPHEUS_UPDATE_APP_CLIENT_ID }}
+          app-id: ${{ vars.CEPHEUS_UPDATE_APP_ID }}
           private-key: ${{ secrets.CEPHEUS_UPDATE_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
 
       - name: Report the missing update bot
-        if: steps.pins.outputs.changed == 'true' && vars.CEPHEUS_UPDATE_APP_CLIENT_ID == ''
+        if: steps.pins.outputs.changed == 'true' && vars.CEPHEUS_UPDATE_APP_ID == ''
         run: |
-          echo "::warning title=Denial update pending::Set the CEPHEUS_UPDATE_APP_CLIENT_ID variable and CEPHEUS_UPDATE_APP_PRIVATE_KEY secret (docs/build.md) so the update pull request can be opened."
+          echo "::warning title=Denial update pending::Set the CEPHEUS_UPDATE_APP_ID variable and CEPHEUS_UPDATE_APP_PRIVATE_KEY secret (docs/build.md) so the update pull request can be opened."
 
       - name: Create or refresh the update pull request
-        if: steps.pins.outputs.changed == 'true' && vars.CEPHEUS_UPDATE_APP_CLIENT_ID != ''
+        if: steps.pins.outputs.changed == 'true' && vars.CEPHEUS_UPDATE_APP_ID != ''
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
         with:
           token: ${{ steps.app.outputs.token }}

@@ -76,7 +76,7 @@ default branch.
 
 Install the dependency update GitHub App on this repository with write access
 to Contents and Pull requests. Set the Actions variable
-`CEPHEUS_UPDATE_APP_CLIENT_ID` and secret `CEPHEUS_UPDATE_APP_PRIVATE_KEY`.
+`CEPHEUS_UPDATE_APP_ID` and secret `CEPHEUS_UPDATE_APP_PRIVATE_KEY`.
 PRs opened with the app token trigger native ARM64 CI. The
 [build workflow](../.github/workflows/ci.yml) merges them once the required
 checks pass. Without the App, the updater only emits a warning.

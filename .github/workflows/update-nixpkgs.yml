@@ -59,7 +59,7 @@ jobs:
         id: app
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
         with:
-          client-id: ${{ vars.CEPHEUS_UPDATE_APP_CLIENT_ID }}
+          app-id: ${{ vars.CEPHEUS_UPDATE_APP_ID }}
           private-key: ${{ secrets.CEPHEUS_UPDATE_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
