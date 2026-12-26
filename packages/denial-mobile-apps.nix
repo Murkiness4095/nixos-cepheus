@@ -45,16 +45,7 @@ let
       url = "${manifest.repository}/${package.file}";
       hash = package.hash;
     };
-  archives = map archive [
-    "denial-app-calls"
-    "denial-app-camera"
-    "denial-app-clock"
-    "denial-app-files"
-    "denial-app-gallery"
-    "denial-app-messages"
-    "denial-app-sensors"
-    "vector5"
-  ];
+  archives = map archive (builtins.attrNames manifest.packages);
 in
 stdenv.mkDerivation {
   pname = "denial-mobile-apps";
