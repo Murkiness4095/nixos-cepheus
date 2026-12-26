@@ -195,6 +195,9 @@
           legacyEsp = self.packages.${platform}.cepheus-legacy-esp;
         in
         {
+          alsa-ucm = pkgs.callPackage ./packages/alsa-ucm-cepheus.nix {
+            cepheusSupport = inputs.cepheus-support;
+          };
           tmpfs-layout =
             assert import ./ci/test-tmpfs.nix { inherit native lib; };
             pkgs.runCommand "test-cepheus-tmpfs" { } "touch $out";
