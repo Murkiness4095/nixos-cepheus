@@ -3,7 +3,11 @@
 # `programs.denial.enable` stays the switch. This module bundles the Adreno 640
 # Vulkan workaround, mobile shell profile, optional fcitx5 integration, and
 # greetd auto-login when `services.displayManager.autoLogin.enable` is set.
-{ denial-source }:
+{
+  denial-source,
+  denialAppsSource,
+  gpuiSource,
+}:
 {
   config,
   lib,
@@ -11,7 +15,9 @@
   ...
 }:
 let
-  denialPkg = pkgs.callPackage ../packages/denial.nix { inherit denial-source; };
+  denialPkg = pkgs.callPackage ../packages/denial.nix {
+    inherit denial-source denialAppsSource gpuiSource;
+  };
   denialMobileApps = pkgs.callPackage ../packages/denial-mobile-apps.nix { };
   useFcitx =
     pkgs.stdenv.hostPlatform.isAarch64
