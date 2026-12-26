@@ -21,7 +21,16 @@ in
       enable = true;
       alsa.enable = true;
       pulse.enable = true;
-      wireplumber.enable = true;
+      wireplumber = {
+        enable = true;
+        # The built-in sound card's Pro output has session priority 1500.
+        extraConfig."51-cepheus-bluetooth-output"."monitor.bluez.rules" = [
+          {
+            matches = [ { "factory.name" = "api.bluez5.a2dp.sink"; } ];
+            actions.update-props."priority.session" = 1600;
+          }
+        ];
+      };
     };
   };
 }
