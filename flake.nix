@@ -15,7 +15,7 @@
       flake = false;
     };
     denial-source = {
-      url = "github:denialwm/denial/v0.7.10";
+      url = "github:denialwm/denial/v0.7.12";
       flake = false;
     };
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
