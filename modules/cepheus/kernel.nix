@@ -56,6 +56,7 @@ let
     pname = "cepheus-perpetua-config";
     version = kernelVersion;
     src = cepheusLinux;
+    patches = [ ./patches/0008-sm8150-audio-card-and-slim-lifecycle.patch ];
     strictDeps = true;
     depsBuildBuild = [ pkgs.buildPackages.stdenv.cc ];
     nativeBuildInputs = with pkgs; [
@@ -93,6 +94,10 @@ let
       {
         name = "fastrpc-cepheus-slpi-sid-window";
         patch = ./patches/0007-fastrpc-map-cepheus-slpi-sid-window.patch;
+      }
+      {
+        name = "sm8150-audio-card-and-slim-lifecycle";
+        patch = ./patches/0008-sm8150-audio-card-and-slim-lifecycle.patch;
       }
     ];
     inherit configfile;

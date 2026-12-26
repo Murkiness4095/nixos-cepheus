@@ -184,9 +184,15 @@ jobs:
         with:
           stage: kernel
 
-      - name: Verify firewall module in the built kernel
+      - name: Verify firewall and audio drivers in the built kernel
         if: github.event_name != 'pull_request'
-        run: test -n "$(find result-kernelModules/lib/modules -name 'xt_pkttype.ko*' -print -quit)"
+        run: |
+          for module in xt_pkttype snd-soc-sm8150 snd-soc-cs35l41-i2c snd-soc-wcd934x; do
+            if [[ -z $(find result-kernelModules/lib/modules -name "$module.ko*" -print -quit) ]]; then
+              echo "::error::Missing kernel module: $module"
+              exit 1
+            fi
+          done
 
       - name: Module closure and initrd
         if: github.event_name != 'pull_request'
