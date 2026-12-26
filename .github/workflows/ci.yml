@@ -40,13 +40,57 @@ concurrency:
   queue: max
 
 jobs:
+  authorize-image:
+    if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      pr-url: ${{ steps.pr.outputs.url }}
+    steps:
+      - name: Require an open PR for non-main image builds
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          GH_OWNER: ${{ github.repository_owner }}
+          GH_SHA: ${{ github.sha }}
+          GH_REF: ${{ github.ref_name }}
+          GH_REF_TYPE: ${{ github.ref_type }}
+        run: |
+          set -euo pipefail
+          if [[ $GH_REF_TYPE != branch ]]; then
+            echo '::error::Non-main images must be built from a PR branch.'
+            exit 1
+          fi
+          prs=$(gh api --method GET "repos/$GH_REPO/pulls" \
+            -f state=open -f base=main -f head="$GH_OWNER:$GH_REF")
+          pr=$(jq -c --arg repo "$GH_REPO" \
+            '[.[] | select(.head.repo.full_name == $repo)] | first // empty' <<< "$prs")
+          if [[ -z $pr ]]; then
+            echo "::error::No open PR from $GH_REF targets main."
+            exit 1
+          fi
+          head=$(jq -er '.head.sha' <<< "$pr")
+          if [[ $head != "$GH_SHA" ]]; then
+            echo "::notice::Skipping superseded image $GH_SHA; the PR head is now $head."
+            exit 0
+          fi
+          printf 'url=%s\n' "$(jq -er '.html_url' <<< "$pr")" >> "$GITHUB_OUTPUT"
+
   images:
+    needs: authorize-image
+    if: >-
+      !cancelled() &&
+      (needs.authorize-image.result == 'skipped' ||
+       (needs.authorize-image.result == 'success' && needs.authorize-image.outputs.pr-url != ''))
     # One native toolchain and kernel closure for both images and device rebuilds.
     runs-on: ubuntu-24.04-arm
     permissions:
       contents: read
       pull-requests: read
     env:
+      PR_URL: ${{ needs.authorize-image.outputs.pr-url }}
       CEPHEUS_VARIANT: ${{ inputs.variant || 'tty' }}
       CEPHEUS_GAPPS: ${{ (inputs.variant == 'denial' && inputs.with_gapps) && 'true' || 'false' }}
       CEPHEUS_USERNAME: ${{ github.event.inputs.username || 'cepheus' }}
@@ -61,32 +105,6 @@ jobs:
             echo "::error::Expected main at $MERGE_SHA; got $GITHUB_REF at $GITHUB_SHA."
             exit 1
           fi
-
-      - name: Require an open PR for non-main image builds
-        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          GH_SHA: ${{ github.sha }}
-          GH_REF: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-
-          pull_request=$(gh api \
-            --header 'Accept: application/vnd.github+json' \
-            "repos/$GH_REPO/commits/$GH_SHA/pulls" \
-            --jq "[.[] | select(.state == \"open\" and .base.ref == \"main\" and .head.sha == \"$GH_SHA\")] | first // empty")
-
-          if [ -z "$pull_request" ]; then
-            echo "::error::Refusing to build an image from $GH_REF at $GH_SHA: no open PR targets this exact commit. Open or update a PR first, then rerun the workflow."
-            exit 1
-          fi
-
-          pr_url=$(jq -r '.url' <<<"$pull_request")
-          pr_number=$(jq -r '.number' <<<"$pull_request")
-          echo "Validated open PR #$pr_number ($pr_url) for $GH_SHA."
-          echo "PR_NUMBER=$pr_number" >> "$GITHUB_ENV"
-          echo "PR_URL=$pr_url" >> "$GITHUB_ENV"
 
       - name: Validate GApps selection
         if: github.event_name == 'workflow_dispatch' && inputs.variant == 'denial'

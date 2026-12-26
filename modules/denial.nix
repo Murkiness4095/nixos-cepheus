@@ -13,15 +13,6 @@
 let
   denialPkg = pkgs.callPackage ../packages/denial.nix { inherit denial-source; };
   denialMobileApps = pkgs.callPackage ../packages/denial-mobile-apps.nix { };
-  noVkIcd = pkgs.writeText "denial-no-vk-icd.json" (
-    builtins.toJSON {
-      file_format_version = "1.0.0";
-      ICD = {
-        library_path = "/nonexistent.so";
-        api_version = "1.3.0";
-      };
-    }
-  );
   useFcitx =
     pkgs.stdenv.hostPlatform.isAarch64
     && config.programs.denial.enable
@@ -96,14 +87,12 @@ in
 
       # Workaround for https://github.com/denialwm/denial/issues/455:
       # Stagecraft + Impeller Vulkan triggers a6xx GPU faults and SIGABRT on Adreno 640.
-      # Mask Vulkan ICD for Denial only so it falls back to hardware Freedreno FD640 GLES 3.2.
-      # packages/denial.nix unsets VK_DRIVER_FILES/VK_ICD_FILENAMES on denial-apps/*
-      # so Settings (and Polkit) keep Vulkan regardless of launch path.
+      # Use Denial's compositor-only switch so app launches still discover
+      # Turnip. The GLES fallback in the mobile apps can lose text and icons.
       environment.etc."denial/session.conf".text = lib.mkAfter (
         ''
           DENIAL_SHELL_PROFILE=mobile
-          export VK_DRIVER_FILES=${noVkIcd}
-          export VK_ICD_FILENAMES=${noVkIcd}
+          export DENIAL_NO_VULKAN=1
         ''
         + lib.optionalString useFcitx ''
           export GTK_IM_MODULE=fcitx

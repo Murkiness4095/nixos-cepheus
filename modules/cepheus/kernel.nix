@@ -89,6 +89,12 @@ let
     version = kernelVersion;
     modDirVersion = kernelVersion + localVersion;
     src = cepheusLinux;
+    kernelPatches = [
+      {
+        name = "fastrpc-cepheus-slpi-sid-window";
+        patch = ./patches/0007-fastrpc-map-cepheus-slpi-sid-window.patch;
+      }
+    ];
     inherit configfile;
     config = kernelConfig;
     features.efiBootStub = true;
