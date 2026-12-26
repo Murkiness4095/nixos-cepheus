@@ -51,8 +51,19 @@ def package_database(repository, names):
 
 def main():
     manifest = json.loads(MANIFEST.read_text())
-    latest = package_database(manifest["repository"], manifest["packages"])
-    for name, old in manifest["packages"].items():
+    # Calls and Messages were merged upstream into denial-app-phone. Keep the
+    # migration here so a stale manifest can recover without manual edits.
+    packages = manifest["packages"]
+    if "denial-app-phone" not in packages and {
+        "denial-app-calls",
+        "denial-app-messages",
+    } <= packages.keys():
+        del packages["denial-app-calls"]
+        del packages["denial-app-messages"]
+        packages["denial-app-phone"] = {}
+
+    latest = package_database(manifest["repository"], packages)
+    for name, old in packages.items():
         file = latest[name]["filename"]
         digest = latest[name]["sha256sum"]
         if not re.fullmatch(rf"{re.escape(name)}-[\w.+-]+-aarch64\.pkg\.tar\.zst", file):
@@ -61,8 +72,8 @@ def main():
             raise SystemExit(f"Invalid SHA-256 for {name}")
         hash_sri = "sha256-" + base64.b64encode(bytes.fromhex(digest)).decode()
         if old != {"file": file, "hash": hash_sri}:
-            print(f"{name}: {old['file']} -> {file}")
-            manifest["packages"][name] = {"file": file, "hash": hash_sri}
+            print(f"{name}: {old.get('file', '<missing>')} -> {file}")
+            packages[name] = {"file": file, "hash": hash_sri}
     contents = json.dumps(manifest, indent=2) + "\n"
     if contents != MANIFEST.read_text():
         MANIFEST.write_text(contents)
