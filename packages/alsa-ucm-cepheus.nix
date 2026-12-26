@@ -21,6 +21,12 @@ runCommand "alsa-ucm-cepheus" { } ''
     --replace-fail $'Value {\n\t\tTQ "HiFi"\n\t}' $'Value {\n\t\tTQ "HiFi"\n\t}\n\tEnableSequence [\n\t\tcset "name=\x27QUAT_MI2S_RX Audio Mixer MultiMedia1\x27 1"\n\t]\n\tDisableSequence [\n\t\tcset "name=\x27QUAT_MI2S_RX Audio Mixer MultiMedia1\x27 0"\n\t]' \
     --replace-fail 'SLIMBUS_5_TX Audio Mixer MultiMedia1' 'MultiMedia1 Mixer SLIMBUS_0_TX'
 
+  # The internal microphone capture path is not usable yet: probing its UCM
+  # device makes WirePlumber reject the complete HiFi profile, including the
+  # working speaker path. Keep the speaker profile available until capture is
+  # fixed in the audio driver.
+  sed -i '/^SectionDevice\."InternalMic" {$/,$d' "$out/xiaomi/cepheus/HiFi.conf"
+
   # The CS35L41 speaker amp comes up at 0 dB: drive the analogue stage to its
   # 15/20 setting and the digital stage to the level the port was tuned with.
   # ASP is the default PCM source but is set explicitly so the DSP1 firmware
