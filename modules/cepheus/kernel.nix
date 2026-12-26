@@ -56,7 +56,6 @@ let
     pname = "cepheus-perpetua-config";
     version = kernelVersion;
     src = cepheusLinux;
-    patches = [ ./patches/0008-sm8150-audio-card-and-slim-lifecycle.patch ];
     strictDeps = true;
     depsBuildBuild = [ pkgs.buildPackages.stdenv.cc ];
     nativeBuildInputs = with pkgs; [
