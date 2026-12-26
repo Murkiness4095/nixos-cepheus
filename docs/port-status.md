@@ -46,6 +46,8 @@
 
 2026-12-24 用 Linux 7.0.0-sm8150 #5 在信道 36 复测。连接 160 MHz 接入点时，WMI 返回认证帧发送状态 3，802.11 认证超时。同一台路由器提供 80 MHz 测试接入点后，手机完成 WPA2 关联和 DHCP，经 `wlan0` 连续 12 次 ping 网关均收到回复。驱动对米 9 的 WCN3990 公布最高 80 MHz，供 mac80211 在认证前为接入点选择带宽。[内核修复](https://github.com/Murkiness4095/cepheus-linux/pull/4)
 
+Linux 7.3.7 的 [WCN3990 修复](https://github.com/Murkiness4095/linux-perpetua/pull/1)已在米 9 上用 [CI 构建](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/51969595290)的模块验证。手机两次在信道 36（5180 MHz）以 160 MHz 连接 `ImmortalWrt-5G`，均通过 DHCP 获取地址，网关 ping 均为 3/3。`bak-5G` 同样完成 160 MHz 关联和 WPA 密钥协商，但未获取 DHCP 地址。测试只替换运行中的 ath10k 模块，未验证重启；结束后恢复原模块和 2.4 GHz 连接。
+
 同一系统通过 NetworkManager 在信道 1 和 36 分别启动 20 MHz WPA2 热点。两次测试中，客户端均通过 DHCP 获取地址，可以访问手机并通过手机转发到 USB 对端。
 
 ### 关机后自动重启
@@ -84,8 +86,8 @@
 | 触控（FTS521） | 部分 | 有多指事件；偶发残留触点待查 |
 | 按键、电源键 | 可用 | 音量键、电源键、resin |
 | USB（DWC3/NCM） | 可用 | USB 网络、SSH 多次重连；PD 角色切换未完整验证 |
-| Wi-Fi（WCN3990 / ath10k） | 部分 | 2.4 GHz 和 5 GHz（80 MHz）已联网。两频段热点均通过客户端 DHCP 与 IPv4 转发测试。见[无线实测](#wi-fi-与重启回归)。 |
-| 蓝牙（WCN3990 / btqca） | 未支持 | 控制器 ROM 版本 `0x1001` 需要 `qca/crbtfw01.tlv`，linux-firmware 与 cepheus-support 都没有该文件，`bluetoothctl power on` 失败 |
+| Wi-Fi（WCN3990 / ath10k） | 部分 | 2.4 GHz 和 5 GHz 160 MHz（信道 36）均通过 DHCP 与网关 ping；其他 5 GHz 信道未验证。见[无线实测](#wi-fi-与重启回归)。 |
+| 蓝牙（WCN3990 / btqca） | 部分 | 当前系统日志显示控制器已加载 `qca/crbtfw21.tlv` 和 `qca/crnv21.bin`。已配对的 UGREEN HiTune T6 连接尝试超时，A2DP 和实际播放/路由仍未验证。 |
 | 音频播放（CS35L41 扬声器） | 可用 | 见[音频与 SLIM 采集](#音频与-slim-采集) |
 | 耳机/耳麦检测 | 部分 | 耳机插孔输入设备存在；输出通路未验证 |
 | 音频采集（WCD9340 麦克风） | 未支持 | SLIM TX AFE 端口启动被 DSP 拒绝 |
