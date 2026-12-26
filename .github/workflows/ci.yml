@@ -188,6 +188,19 @@ jobs:
         with:
           stage: kernel
 
+      - name: Export the candidate kernel and modules
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          paths=("$(realpath result-kernel)" "$(realpath result-kernelModules)")
+          nix-store --export "${paths[@]}" > "$RUNNER_TEMP/cepheus-wifi-kernel.export"
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: cepheus-wifi-kernel
+          path: ${{ runner.temp }}/cepheus-wifi-kernel.export
+          if-no-files-found: error
+
       - name: Verify firewall and audio drivers in the built kernel
         if: github.event_name != 'pull_request'
         run: |
