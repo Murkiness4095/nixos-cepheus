@@ -33,14 +33,14 @@ let
       hash = "sha256:6c696d176776df9f0e726da087d27869e52c6748d437dcfc26452a91eaf0d688";
     };
     image = {
-      version = "0.1.0-67";
-      url = "https://github.com/denialwm/droidloom/releases/download/packages/droidloom-image-0.1.0-67-aarch64.pkg.tar.zst";
-      hash = "sha256:f46a4769777d5cbc054943c967d529a130fa60838c87a4543e67b09aa7418a8b";
+      version = "0.1.0-74";
+      url = "https://github.com/denialwm/droidloom/releases/download/packages/droidloom-image-0.1.0-74-aarch64.pkg.tar.zst";
+      hash = "sha256:86ffe60a89088e2bc72d98cb262ae0b1ea780ed703089603ac0ea366ecfa398d";
     };
     runtime = {
-      version = "0.1.0-67";
-      url = "https://github.com/denialwm/droidloom/releases/download/packages/droidloom-runtime-0.1.0-67-aarch64.pkg.tar.zst";
-      hash = "sha256:92ffbc8b40ce49325ca662097b038c0c1c4a340a9867835eee7c18265f7f9559";
+      version = "0.1.0-74";
+      url = "https://github.com/denialwm/droidloom/releases/download/packages/droidloom-runtime-0.1.0-74-aarch64.pkg.tar.zst";
+      hash = "sha256:9614d2068ccdf0c51a72104e4502d62cca35d5f2a8788f9a7713e52a6eb00c06";
     };
   };
 

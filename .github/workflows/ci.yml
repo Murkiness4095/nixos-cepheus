@@ -162,6 +162,17 @@ jobs:
         if: github.event_name == 'pull_request' && github.head_ref == 'automation/update-denial'
         run: nix build --no-link -L .#packages.aarch64-linux.denial-mobile-apps
 
+      - name: Build Droidloom on ARM64 for package changes
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[].filename')
+          if grep -Fxq packages/droidloom.nix <<<"$files"; then
+            nix build --no-link -L .#packages.aarch64-linux.droidloom .#packages.aarch64-linux.droidloom-gapps
+          fi
+
       # Only explicit publication steps receive a Cachix token.
       - name: Build or restore Denial
         if: github.event_name == 'workflow_dispatch' && inputs.variant == 'denial'
