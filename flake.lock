@@ -34,6 +34,23 @@
         "type": "github"
       }
     },
+    "denial-apps-source": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798284174,
+        "narHash": "sha256-LCauXHwL0CKtfHB57aORzzW7uJXvhYWAbb+NUddvwmU=",
+        "owner": "Murkiness4095",
+        "repo": "denial-apps",
+        "rev": "051ac78012b699c84ef0da4f4c671dc3406729c3",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Murkiness4095",
+        "repo": "denial-apps",
+        "rev": "051ac78012b699c84ef0da4f4c671dc3406729c3",
+        "type": "github"
+      }
+    },
     "denial-source": {
       "flake": false,
       "locked": {
@@ -48,6 +65,23 @@
         "owner": "denialwm",
         "ref": "v0.7.12",
         "repo": "denial",
+        "type": "github"
+      }
+    },
+    "gpui-source": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798126676,
+        "narHash": "sha256-sAD+dTSHfG4Io39vAT5lRYaIVuIpK6mTxkhJu6Yj3Wo=",
+        "owner": "denialwm",
+        "repo": "gpui",
+        "rev": "559328586ce062d375fa6e79be13d8a8468b5ac4",
+        "type": "github"
+      },
+      "original": {
+        "owner": "denialwm",
+        "repo": "gpui",
+        "rev": "559328586ce062d375fa6e79be13d8a8468b5ac4",
         "type": "github"
       }
     },
@@ -88,7 +122,9 @@
       "inputs": {
         "cepheus-linux": "cepheus-linux",
         "cepheus-support": "cepheus-support",
+        "denial-apps-source": "denial-apps-source",
         "denial-source": "denial-source",
+        "gpui-source": "gpui-source",
         "nixpkgs": "nixpkgs",
         "phonewave": "phonewave"
       }

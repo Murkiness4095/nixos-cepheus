@@ -1,5 +1,7 @@
 {
   denial-source,
+  denialAppsSource,
+  gpuiSource,
   lib,
   pkgs,
   hostSystem ? pkgs.stdenv.hostPlatform.system,
@@ -27,6 +29,25 @@ else
       };
     shell = release "denial-${version}" asset.shell;
     engine = release "denial-flutter-engine-1.${version}" asset.engine;
+    settingsLock = builtins.fromJSON (builtins.readFile (source + "/settings/SOURCE_LOCK.json"));
+    # Only replace the affected Settings revision, not later Denial releases.
+    needsBatteryFix = settingsLock.denial_apps.revision == "1a91d9e3749c487d2a04b1e8fa43e889bb9f244f";
+    settings =
+      (pkgs.callPackage (source + "/nix/settings.nix") {
+        inherit version;
+        denialAppsSrc = denialAppsSource.outPath;
+        gpuiSrc = gpuiSource.outPath;
+      }).overrideAttrs
+        (old: {
+          meta = old.meta // {
+            platforms = [ "aarch64-linux" ];
+          };
+          cargoTestFlags = [
+            "-p"
+            "settings"
+          ];
+          checkFlags = [ "battery::" ];
+        });
     compositor =
       (pkgs.callPackage (source + "/nix/compositor.nix") {
         src = lib.fileset.toSource {
@@ -121,6 +142,10 @@ else
         --set-default DENIAL_PORTAL_BINARY "$out/bin/denial-portal"
       wrapProgram "$out/bin/denial-portal" \
         --add-flags "--dialog $out/lib/denial-apps/polkit"
+      ${lib.optionalString (hostSystem == "aarch64-linux" && needsBatteryFix) ''
+        rm "$out/lib/denial-apps/settings"
+        ln -s ${settings}/lib/denial-apps/settings "$out/lib/denial-apps/settings"
+      ''}
       for application in settings polkit; do
         wrapProgram "$out/lib/denial-apps/$application" \
         --unset VK_DRIVER_FILES \

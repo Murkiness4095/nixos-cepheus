@@ -18,6 +18,14 @@
       url = "github:denialwm/denial/v0.7.12";
       flake = false;
     };
+    denial-apps-source = {
+      url = "github:Murkiness4095/denial-apps/051ac78012b699c84ef0da4f4c671dc3406729c3";
+      flake = false;
+    };
+    gpui-source = {
+      url = "github:denialwm/gpui/559328586ce062d375fa6e79be13d8a8468b5ac4";
+      flake = false;
+    };
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     cepheus-linux = {
       url = "github:Murkiness4095/linux-perpetua/cepheus";
@@ -163,7 +171,11 @@
       nixosConfigurations.cepheus-base = base;
       nixosConfigurations.cepheus = native;
       nixosModules.droidloom = import ./modules/droidloom.nix;
-      nixosModules.denial = import ./modules/denial.nix { inherit (inputs) denial-source; };
+      nixosModules.denial = import ./modules/denial.nix {
+        inherit (inputs) denial-source;
+        denialAppsSource = inputs.denial-apps-source;
+        gpuiSource = inputs.gpui-source;
+      };
       nixosConfigurations.cepheus-denial = denial;
       nixosConfigurations.cepheus-denial-gapps = denialGapps;
       packages.aarch64-linux.denial = denial.config.programs.denial.package;

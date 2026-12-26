@@ -154,8 +154,8 @@ jobs:
         if: github.event_name == 'pull_request'
         run: nix build --no-link .#checks.aarch64-linux.alsa-ucm
 
-      - name: Build Denial on ARM64 for dependency updates
-        if: github.event_name == 'pull_request' && github.head_ref == 'automation/update-denial'
+      - name: Build Denial on ARM64
+        if: github.event_name == 'pull_request'
         run: nix build --no-link -L .#packages.aarch64-linux.denial
 
       - name: Build Denial mobile apps on ARM64 for dependency updates
