@@ -46,7 +46,7 @@
 
 2026-12-24 用 Linux 7.0.0-sm8150 #5 在信道 36 复测。连接 160 MHz 接入点时，WMI 返回认证帧发送状态 3，802.11 认证超时。同一台路由器提供 80 MHz 测试接入点后，手机完成 WPA2 关联和 DHCP，经 `wlan0` 连续 12 次 ping 网关均收到回复。驱动对米 9 的 WCN3990 公布最高 80 MHz，供 mac80211 在认证前为接入点选择带宽。[内核修复](https://github.com/Murkiness4095/cepheus-linux/pull/4)
 
-2026-12-27 用 Perpetua 内核提交 `d9864ead75d9a922925a1cd06a7415a2077a1c2d` 生成 Linux 7.3.7 测试模块（[Actions run 51969595290](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/51969595290)，模块导出 SHA-256 `5ac442b3b3e68c314154c4cc33fe7842fe5a8eb476c528cb1d58c83196cfb374`）。通过 USB 向现有系统导入并只替换 ath10k 模块，不改启动项。VHT 能力已解码为 160 MHz / 80+80 MHz；手机两次关联 `ImmortalWrt-5G`，信道 36（5180 MHz）、160 MHz，DHCP 分配 `192.168.1.143/24`，两次均连续 3 次 ping 通 `192.168.1.1`。测试结束恢复原内核模块和 2.4 GHz 连接。[WCN3990 驱动 PR](https://github.com/Murkiness4095/linux-perpetua/pull/1) 和 [系统锁定更新 PR](https://github.com/Murkiness4095/nixos-cepheus/pull/47)。
+Linux 7.3.7 的 [WCN3990 修复](https://github.com/Murkiness4095/linux-perpetua/pull/1)已在米 9 上用 [CI 构建](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/51969595290)的模块验证。手机两次在信道 36（5180 MHz）以 160 MHz 连接 `ImmortalWrt-5G`，均通过 DHCP 获取地址，网关 ping 均为 3/3。`bak-5G` 同样完成 160 MHz 关联和 WPA 密钥协商，但未获取 DHCP 地址。测试只替换运行中的 ath10k 模块，未验证重启；结束后恢复原模块和 2.4 GHz 连接。
 
 同一系统通过 NetworkManager 在信道 1 和 36 分别启动 20 MHz WPA2 热点。两次测试中，客户端均通过 DHCP 获取地址，可以访问手机并通过手机转发到 USB 对端。
 
