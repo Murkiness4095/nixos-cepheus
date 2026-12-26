@@ -46,6 +46,8 @@
 
 2026-12-24 用 Linux 7.0.0-sm8150 #5 在信道 36 复测。连接 160 MHz 接入点时，WMI 返回认证帧发送状态 3，802.11 认证超时。同一台路由器提供 80 MHz 测试接入点后，手机完成 WPA2 关联和 DHCP，经 `wlan0` 连续 12 次 ping 网关均收到回复。驱动对米 9 的 WCN3990 公布最高 80 MHz，供 mac80211 在认证前为接入点选择带宽。[内核修复](https://github.com/Murkiness4095/cepheus-linux/pull/4)
 
+2026-12-27 用 Perpetua 内核提交 `d9864ead75d9a922925a1cd06a7415a2077a1c2d` 生成 Linux 7.3.7 测试模块（[Actions run 51969595290](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/51969595290)，模块导出 SHA-256 `5ac442b3b3e68c314154c4cc33fe7842fe5a8eb476c528cb1d58c83196cfb374`）。通过 USB 向现有系统导入并只替换 ath10k 模块，不改启动项。VHT 能力已解码为 160 MHz / 80+80 MHz；手机两次关联 `ImmortalWrt-5G`，信道 36（5180 MHz）、160 MHz，DHCP 分配 `192.168.1.143/24`，两次均连续 3 次 ping 通 `192.168.1.1`。测试结束恢复原内核模块和 2.4 GHz 连接。[WCN3990 驱动 PR](https://github.com/Murkiness4095/linux-perpetua/pull/1) 和 [系统锁定更新 PR](https://github.com/Murkiness4095/nixos-cepheus/pull/47)。
+
 同一系统通过 NetworkManager 在信道 1 和 36 分别启动 20 MHz WPA2 热点。两次测试中，客户端均通过 DHCP 获取地址，可以访问手机并通过手机转发到 USB 对端。
 
 ### 关机后自动重启
@@ -84,7 +86,7 @@
 | 触控（FTS521） | 部分 | 有多指事件；偶发残留触点待查 |
 | 按键、电源键 | 可用 | 音量键、电源键、resin |
 | USB（DWC3/NCM） | 可用 | USB 网络、SSH 多次重连；PD 角色切换未完整验证 |
-| Wi-Fi（WCN3990 / ath10k） | 部分 | 2.4 GHz 和 5 GHz（80 MHz）已联网。两频段热点均通过客户端 DHCP 与 IPv4 转发测试。见[无线实测](#wi-fi-与重启回归)。 |
+| Wi-Fi（WCN3990 / ath10k） | 部分 | 2.4 GHz 和 5 GHz 160 MHz（信道 36）均通过 DHCP 与网关 ping；其他 5 GHz 信道未验证。见[无线实测](#wi-fi-与重启回归)。 |
 | 蓝牙（WCN3990 / btqca） | 未支持 | 控制器 ROM 版本 `0x1001` 需要 `qca/crbtfw01.tlv`，linux-firmware 与 cepheus-support 都没有该文件，`bluetoothctl power on` 失败 |
 | 音频播放（CS35L41 扬声器） | 可用 | 见[音频与 SLIM 采集](#音频与-slim-采集) |
 | 耳机/耳麦检测 | 部分 | 耳机插孔输入设备存在；输出通路未验证 |
