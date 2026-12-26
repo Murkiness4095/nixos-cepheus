@@ -94,10 +94,6 @@ let
         name = "fastrpc-cepheus-slpi-sid-window";
         patch = ./patches/0007-fastrpc-map-cepheus-slpi-sid-window.patch;
       }
-      {
-        name = "sm8150-audio-card-and-slim-lifecycle";
-        patch = ./patches/0008-sm8150-audio-card-and-slim-lifecycle.patch;
-      }
     ];
     inherit configfile;
     config = kernelConfig;
