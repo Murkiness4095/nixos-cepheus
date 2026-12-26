@@ -3,18 +3,20 @@
     "cepheus-linux": {
       "flake": false,
       "locked": {
-        "lastModified": 1798294301,
-        "narHash": "sha256-OqvNPiwpYpMuIKH3dLDPMO0/hTq7+pRTDUqZCguk80M=",
-        "owner": "Murkiness4095",
-        "repo": "linux-perpetua",
-        "rev": "159562e3f77993c5a35be3d9a7e43f2a6322971c",
-        "type": "github"
+        "lastModified": 1798296683,
+        "narHash": "sha256-kepACiMauF3vfPglnY7X0EOkpqW1O4eqg+USIShOgB8=",
+        "ref": "fix/cepheus-wifi-160",
+        "rev": "8d8544a87a5c76051049f88197b8a26a3116d9c4",
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/Murkiness4095/linux-perpetua.git"
       },
       "original": {
-        "owner": "Murkiness4095",
-        "repo": "linux-perpetua",
-        "rev": "159562e3f77993c5a35be3d9a7e43f2a6322971c",
-        "type": "github"
+        "ref": "fix/cepheus-wifi-160",
+        "rev": "8d8544a87a5c76051049f88197b8a26a3116d9c4",
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/Murkiness4095/linux-perpetua.git"
       }
     },
     "cepheus-support": {
