@@ -25,16 +25,44 @@ let
     && config.i18n.inputMethod.enable
     && config.i18n.inputMethod.type == "fcitx5";
   fcitx5WaylandImInit = pkgs.writeShellScript "fcitx5-waylandim-init" ''
-        conf_dir="''${XDG_CONFIG_HOME:-$HOME/.config}/fcitx5/conf"
-        conf_file="$conf_dir/waylandim.conf"
-        if [ ! -e "$conf_file" ]; then
-          ${pkgs.coreutils}/bin/mkdir -p "$conf_dir"
-          ${pkgs.coreutils}/bin/cat > "$conf_file" <<'EOF'
-    DetectApplication=True
-    PreferKeyEvent=True
-    PersistentVirtualKeyboard=True
+            conf_dir="''${XDG_CONFIG_HOME:-$HOME/.config}/fcitx5/conf"
+            conf_file="$conf_dir/waylandim.conf"
+            if [ ! -e "$conf_file" ]; then
+              ${pkgs.coreutils}/bin/mkdir -p "$conf_dir"
+              ${pkgs.coreutils}/bin/cat > "$conf_file" <<'EOF'
+        DetectApplication=True
+        PreferKeyEvent=True
+        PersistentVirtualKeyboard=True
+        EOF
+            fi
+            profile_file="''${XDG_CONFIG_HOME:-$HOME/.config}/fcitx5/profile"
+            if [ ! -e "$profile_file" ]; then
+              ${pkgs.coreutils}/bin/cat > "$profile_file" <<'EOF'
+    [Groups/0]
+    Name=Default
+    Default Layout=us
+    DefaultIM=keyboard-us
+
+    [Groups/0/Items/0]
+    Name=keyboard-us
+    Layout=
+
+    [Groups/0/Items/1]
+    Name=rime
+    Layout=
+
+    [GroupOrder]
+    0=Default
     EOF
-        fi
+            fi
+            if ! ${pkgs.gnugrep}/bin/grep -qx 'Name=keyboard-us' "$profile_file"; then
+              ${pkgs.coreutils}/bin/cat >> "$profile_file" <<'EOF'
+
+[Groups/0/Items/0]
+Name=keyboard-us
+Layout=
+EOF
+            fi
   '';
   droidloomImeSetup = pkgs.writeShellScript "droidloom-ime-setup" ''
     set -eu

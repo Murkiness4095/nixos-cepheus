@@ -37,17 +37,17 @@
     "denial-apps-source": {
       "flake": false,
       "locked": {
-        "lastModified": 1798284174,
-        "narHash": "sha256-LCauXHwL0CKtfHB57aORzzW7uJXvhYWAbb+NUddvwmU=",
-        "owner": "Murkiness4095",
+        "lastModified": 1798192444,
+        "narHash": "sha256-lSka9yVXHOxl3sXzWemEtpmk+EmrGQfHv7aMcwHcZvU=",
+        "owner": "duckyduckG",
         "repo": "denial-apps",
-        "rev": "051ac78012b699c84ef0da4f4c671dc3406729c3",
+        "rev": "aaa24323bd8946673c5b676eb6764f42761a813a",
         "type": "github"
       },
       "original": {
-        "owner": "Murkiness4095",
+        "owner": "duckyduckG",
         "repo": "denial-apps",
-        "rev": "051ac78012b699c84ef0da4f4c671dc3406729c3",
+        "rev": "aaa24323bd8946673c5b676eb6764f42761a813a",
         "type": "github"
       }
     },
