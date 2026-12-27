@@ -3,6 +3,8 @@
   stdenv,
   fetchurl,
   autoPatchelfHook,
+  makeWrapper,
+  patchelf,
   zstd,
   alsa-lib,
   at-spi2-atk,
@@ -46,18 +48,7 @@ let
       hash = package.hash;
     };
   archives = map archive (builtins.attrNames manifest.packages);
-in
-stdenv.mkDerivation {
-  pname = "denial-mobile-apps";
-  version = "2026.12.22";
-  srcs = archives;
-  dontUnpack = true;
-
-  nativeBuildInputs = [
-    autoPatchelfHook
-    zstd
-  ];
-  buildInputs = [
+  libraries = [
     alsa-lib
     at-spi2-atk
     cairo
@@ -88,6 +79,20 @@ stdenv.mkDerivation {
     vulkan-loader
     wayland
   ];
+in
+stdenv.mkDerivation {
+  pname = "denial-mobile-apps";
+  version = "2026.12.22";
+  srcs = archives;
+  dontUnpack = true;
+
+  nativeBuildInputs = [
+    autoPatchelfHook
+    makeWrapper
+    patchelf
+    zstd
+  ];
+  buildInputs = libraries;
 
   # gpui loads Wayland, EGL/GLES, GBM and Vulkan at runtime with dlopen(), so
   # they never appear in DT_NEEDED and autoPatchelf would not add them to the
@@ -104,8 +109,7 @@ stdenv.mkDerivation {
     wayland
   ];
 
-  # These are prebuilt aarch64 packages. Keep the binaries intact and apply
-  # the Nix ELF interpreter and library paths in postFixup.
+  # Rewriting Firefox's bundled libnspr4.so crashes it at startup.
   dontAutoPatchelf = true;
   dontPatchELF = true;
   dontStrip = true;
@@ -146,7 +150,27 @@ stdenv.mkDerivation {
   '';
 
   postFixup = ''
-    autoPatchelf "$out/lib/denial-apps" "$out/lib/vector5"
+    autoPatchelf "$out/lib/denial-apps" "$out/lib/vector5/vector5"
+
+    firefox="$out/lib/vector5/firefox"
+    for executable in firefox firefox-bin gfxtest; do
+      patchelf --set-interpreter "$(< "$NIX_CC/nix-support/dynamic-linker")" "$firefox/$executable"
+    done
+    # The Firefox launcher locates firefox-bin from its own filename.
+    wrapProgram "$firefox/firefox-bin" \
+      --prefix LD_LIBRARY_PATH : "$firefox:${lib.makeLibraryPath libraries}"
+  '';
+
+  doInstallCheck = stdenv.buildPlatform.canExecute stdenv.hostPlatform;
+  installCheckPhase = ''
+    runHook preInstallCheck
+    mkdir -p "$TMPDIR/firefox-home/profile"
+    HOME="$TMPDIR/firefox-home" FONTCONFIG_FILE="${fontconfig.out}/etc/fonts/fonts.conf" \
+      MOZ_CRASHREPORTER_DISABLE=1 timeout 30 "$out/lib/vector5/firefox/firefox" \
+      --headless --no-remote --profile "$TMPDIR/firefox-home/profile" \
+      --screenshot "$TMPDIR/firefox.png" 'data:text/html,Vector5'
+    test -s "$TMPDIR/firefox.png"
+    runHook postInstallCheck
   '';
 
   meta = {
