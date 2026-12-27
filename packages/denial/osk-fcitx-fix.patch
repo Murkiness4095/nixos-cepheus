@@ -34,6 +34,16 @@ index afc7211f..b1135121 100644
      /// The layout fcitx reads the shell keyboard's keys in by keycode, or
      /// none when it takes their keysyms.
      pub(super) fn key_layout(&self) -> Option<KeyLayout> {
+@@ -646,6 +671,9 @@ async fn run_command(
+         Command::Shown(next) => {
+             *shown = next;
+             show(connection, fcitx, next).await;
++            if next && fcitx.supported {
++                refresh_methods(connection, shared).await;
++            }
+         }
+         Command::Key { key, release, time } => {
+             if !fcitx.supported {
 diff --git a/src/bin/deniald/wayland_frontend/input.rs b/src/bin/deniald/wayland_frontend/input.rs
 index a8c5e679..63c546e6 100644
 --- a/src/bin/deniald/wayland_frontend/input.rs

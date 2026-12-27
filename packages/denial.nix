@@ -30,8 +30,13 @@ else
     shell = release "denial-${version}" asset.shell;
     engine = release "denial-flutter-engine-1.${version}" asset.engine;
     settingsLock = builtins.fromJSON (builtins.readFile (source + "/settings/SOURCE_LOCK.json"));
-    # Only replace the affected Settings revision, not later Denial releases.
-    needsBatteryFix = settingsLock.denial_apps.revision == "1a91d9e3749c487d2a04b1e8fa43e889bb9f244f";
+    # Denial 0.7.12 lacks both the battery fallback and hotspot settings.
+    needsSettingsBackports =
+      settingsLock.denial_apps.revision == "1a91d9e3749c487d2a04b1e8fa43e889bb9f244f";
+    hotspotPatch = pkgs.fetchurl {
+      url = "https://github.com/duckyduckG/denial-apps/commit/aaa24323bd8946673c5b676eb6764f42761a813a.patch";
+      hash = "sha256-1JCG75JmxBiqOIglvNQPXYy4kKjcMYNpKXb3kqtC3f4=";
+    };
     settings =
       (pkgs.callPackage (source + "/nix/settings.nix") {
         inherit version;
@@ -46,7 +51,19 @@ else
             "-p"
             "settings"
           ];
-          checkFlags = [ "battery::" ];
+          nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.gitMinimal ];
+          postPatch = (old.postPatch or "") + ''
+            git -C ../.. apply --exclude=apps/settings/src/catalog.rs ${hotspotPatch}
+            substituteInPlace src/catalog.rs \
+              --replace-fail $'    Wifi,\n    /// The modem' $'    Wifi,\n    Hotspot,\n    /// The modem' \
+              --replace-fail $'summary: "Share this phone\x27s connection",\n                content: Content::Unavailable,' $'summary: "Share this phone\x27s connection",\n                content: Content::Hotspot,' \
+              --replace-fail 'Content::Unavailable if page.id == "hotspot"' 'Content::Hotspot' \
+              --replace-fail $'            Content::Wifi\n            | Content::Mobile' $'            Content::Wifi\n            | Content::Hotspot\n            | Content::Mobile'
+          '';
+          checkFlags = [
+            "battery::"
+            "hotspot::"
+          ];
         });
     compositor =
       (pkgs.callPackage (source + "/nix/compositor.nix") {
@@ -142,7 +159,7 @@ else
         --set-default DENIAL_PORTAL_BINARY "$out/bin/denial-portal"
       wrapProgram "$out/bin/denial-portal" \
         --add-flags "--dialog $out/lib/denial-apps/polkit"
-      ${lib.optionalString (hostSystem == "aarch64-linux" && needsBatteryFix) ''
+      ${lib.optionalString (hostSystem == "aarch64-linux" && needsSettingsBackports) ''
         rm "$out/lib/denial-apps/settings"
         ln -s ${settings}/lib/denial-apps/settings "$out/lib/denial-apps/settings"
       ''}

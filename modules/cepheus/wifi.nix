@@ -2,9 +2,11 @@
   config,
   lib,
   pkgs,
+  phonewave,
   ...
 }:
 let
+  dmail = pkgs.callPackage ../../packages/dmail.nix { inherit phonewave; };
   mount = "/run/cepheus/modem";
   # Both the kernel and tqftpserv follow this link at runtime.
   firmware =
@@ -41,7 +43,26 @@ in
     # advertises rpmsg:IPCRTR. Load the transport before starting the modem.
     boot.kernelModules = [ "qrtr_smd" ];
     hardware.firmware = [ firmware ];
-    networking.modemmanager.enable = lib.mkDefault true;
+    networking.modemmanager.enable = false;
+    users.groups.dmail = { };
+    environment.systemPackages = [ dmail ];
+    services.dbus.packages = [ dmail ];
+    systemd.packages = [ dmail ];
+    systemd.services.dmail = {
+      wantedBy = [ "multi-user.target" ];
+      after = [ "cepheus-wifi.service" ];
+      requires = [ "cepheus-wifi.service" ];
+      partOf = [ "cepheus-wifi.service" ];
+    };
+    environment.etc."dmail/device.toml".text = ''
+      [data]
+      ipa_netdev = "rmnet_ipa0"
+      dpm = { ep_type = "embedded", iface = 1, rx = 2, tx = 24 }
+      qmap = "v4"
+      dl_datagrams = 16
+      dl_datagram_size = 8192
+      mtu_max = 1492
+    '';
     systemd.mounts = [
       {
         what = "/dev/disk/by-partlabel/modem";

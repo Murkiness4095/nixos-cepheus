@@ -56,7 +56,9 @@ Linux 7.3.7 的 [WCN3990 修复](https://github.com/Murkiness4095/linux-perpetua
 
 一次强制关机进入了 `kernel_power_off()`，但没记录到从 `kernel_shutdown_prepare()` 返回。另一次持久日志最后写到 UFS 的 `0:0:0:49488`；该实验在逐设备关机路径里同步写盘，可能改变关机行为，不能据此判定是 UFS 回调卡住。
 
-下一轮用 GitHub Actions 构建包含 FastRPC 修复和 hung-task 检测的内核，保留原启动项。仅在诊断启动中将 `kernel.hung_task_timeout_secs` 设为 15、`kernel.hung_task_check_interval_secs` 设为 5，保持 `kernel.hung_task_panic=0`。先复测正常关机，重新启动后检查 `/sys/fs/pstore` 和 `/var/lib/systemd/pstore` 的 `console-ramoops-*`。如果没有栈，不能据此排除内核阻塞：检测器只能在调度器仍工作时报告卡在 D 状态的任务，且复位可能清除 ramoops。需要逐设备日志时，在诊断启动项加 `initcall_debug loglevel=7`，用内核已有的日志，不在关机回调里写盘。验收以正常关机后保持断电、随后可手动开机，以及普通重启和存储读写无回归为准。
+Linux 7.3.7 的日志确认 Denial 请求了 `poweroff`。重启后读取 PM8150：`PS_HOLD_RST_CTL` 为 `0x07`（硬复位），`POFF_REASON1` 为 `0x02`（`PS_HOLD`）。[原厂内核](https://github.com/LineageOS/android_kernel_xiaomi_sm8150/blob/lineage-24.0/drivers/power/reset/msm-poweroff.c)在释放 `PS_HOLD` 前将动作设为 `0x04`（关机）。候选内核在正常设备关机前设置该动作，不改 PSCI 或普通重启路径。需分别验证拔线关机、插电关机和正常重启。
+
+若候选内核仍会重启，保留原启动项，从诊断启动项复测。将 `kernel.hung_task_timeout_secs` 设为 15、`kernel.hung_task_check_interval_secs` 设为 5，保持 `kernel.hung_task_panic=0`。重启后检查 `/sys/fs/pstore` 和 `/var/lib/systemd/pstore` 的 `console-ramoops-*`。没有栈不能排除阻塞：检测器只能在调度器仍工作时报告 D 状态任务，且复位可能清除 ramoops。需要逐设备日志时，在诊断启动项加 `initcall_debug loglevel=7`，不在关机回调里写盘。
 
 ### 音频服务注册
 
@@ -99,13 +101,19 @@ Linux 7.3.7 的 [WCN3990 修复](https://github.com/Murkiness4095/linux-perpetua
 | 闪光灯（PM8150L） | 可用 | `white:flash` LED 存在 |
 | 振动马达 | 未支持 | 没有对应的输入/触觉节点 |
 | 姿态传感器（IMU/磁力计） | 未支持 | 设备树未接入；IIO 仅有 PMIC ADC |
-| 相机（CAMSS） | 未支持 | 没有 video/media 节点 |
+| 相机（CAMSS） | 未支持 | 没有 video/media 节点；参见[传感器接入](#相机传感器接入) |
 | NFC（NXP NCI） | 待验证 | 已接入 I²C9 和 Linux NCI 驱动；仍需验证控制器初始化及实体标签读卡。不包含 Android 安全元件支持 |
 | 指纹 | 未支持 | 设备树中没有指纹节点 |
 | 蜂窝调制解调器（移动数据） | 未支持 | Qualcomm QMI 服务已可通过 QRTR 访问，但 SM8150 IPA 数据网口缺失，ModemManager 无法创建调制解调器 |
 | 定位（GPS） | 部分 | 已在真机通过 QMI LOC 启停定位会话；卫星定位和桌面应用尚未验证 |
 | 通知 | 可用 | Denial 实现 `org.freedesktop.Notifications`，capabilities 为 `actions body icon-static persistence` |
 | 振动、接近传感器等 PMIC 外设 | 未验证 | 视具体节点而定 |
+
+### 相机传感器接入
+
+[LineageOS 设备源码](https://github.com/LineageOS/android_device_xiaomi_cepheus/blob/lineage-24.0/proprietary-files.txt)列出后置 IMX586、IMX481、S5K3M5 和前置 S5K3T1。[板级设备树](https://github.com/LineageOS/android_kernel_xiaomi_sm8150/blob/lineage-24.0/arch/arm64/boot/dts/qcom/xiaomi/overlay/cepheus/cepheus-sm8150-camera-sensor-mtp.dtsi)分别将这四路接到 CSIPHY 1、0、3、2。
+
+从[米 9 原厂模组参数副本](https://github.com/PixelOS-Devices-old/vendor_xiaomi_cepheus/tree/fifteen/proprietary/vendor/lib64/camera)读得 IMX586 三种模组的 CCI 写地址字段并不相同，lane assignment 均为 `0x0210`。同一参数源中的 IMX481 使用 19.2 MHz MCLK，而候选内核的 IMX481 驱动目前只接受 24 MHz。不能直接套用 OnePlus 的 IMX586 模组设置，也不能只在设备树中启用 IMX481。验收需读回实际传感器 ID，并通过 CAMSS 捕获实景帧。
 
 ## 通过 USB 复查
 

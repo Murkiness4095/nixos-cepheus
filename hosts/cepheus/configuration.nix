@@ -30,7 +30,8 @@
       extraGroups = [
         "wheel"
         "networkmanager"
-      ];
+      ]
+      ++ lib.optional config.cepheus.wifi.enable "dmail";
       initialPassword = config.cepheus.password;
     };
 
