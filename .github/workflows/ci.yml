@@ -158,17 +158,18 @@ jobs:
         if: github.event_name == 'pull_request'
         run: nix build --no-link -L .#packages.aarch64-linux.denial
 
-      - name: Build Denial mobile apps on ARM64 for dependency updates
-        if: github.event_name == 'pull_request' && github.head_ref == 'automation/update-denial'
-        run: nix build --no-link -L .#packages.aarch64-linux.denial-mobile-apps
-
-      - name: Build Droidloom on ARM64 for package changes
+      - name: Build changed mobile packages on ARM64
         if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BRANCH: ${{ github.head_ref }}
         run: |
           files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[].filename')
+          if [[ $PR_BRANCH == automation/update-denial ]] ||
+            grep -Exq 'packages/(denial-mobile-apps\.nix|denial/apps\.json)' <<<"$files"; then
+            nix build --no-link -L .#packages.aarch64-linux.denial-mobile-apps
+          fi
           if grep -Fxq packages/droidloom.nix <<<"$files"; then
             nix build --no-link -L .#packages.aarch64-linux.droidloom .#packages.aarch64-linux.droidloom-gapps
           fi
