@@ -1,8 +1,10 @@
 {
   coreutils,
   lib,
+  pkg-config,
   rustPlatform,
   phonewave,
+  sqlite,
 }:
 let
   src = phonewave + "/services/modem/dmail";
@@ -13,6 +15,8 @@ rustPlatform.buildRustPackage {
   inherit src;
 
   cargoLock.lockFile = "${src}/Cargo.lock";
+  nativeBuildInputs = [ pkg-config ];
+  buildInputs = [ sqlite ];
 
   postInstall = ''
     install -Dm644 ${src}/packaging/dmail.service \
