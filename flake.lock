@@ -3,11 +3,11 @@
     "cepheus-linux": {
       "flake": false,
       "locked": {
-        "lastModified": 1798378458,
-        "narHash": "sha256-Xx6KgYjIpVmez+4N7eVdwB3YcXyd0W450L9k92x3LQc=",
+        "lastModified": 1798392964,
+        "narHash": "sha256-ut7wrmQtzAgBN/e0xFEU9wjWo+P5uMnsIk/Ruojqz3U=",
         "owner": "Murkiness4095",
         "repo": "linux-perpetua",
-        "rev": "5d623b6bab254a4ef715ee3b2a1a3823c86f9a34",
+        "rev": "187299fd88c1524c30052d92cf5f9ae09c93d868",
         "type": "github"
       },
       "original": {
@@ -37,17 +37,17 @@
     "denial-apps-source": {
       "flake": false,
       "locked": {
-        "lastModified": 1798192444,
-        "narHash": "sha256-lSka9yVXHOxl3sXzWemEtpmk+EmrGQfHv7aMcwHcZvU=",
-        "owner": "duckyduckG",
+        "lastModified": 1798382892,
+        "narHash": "sha256-Gqm0dHKZsnC4RGpklKZvMiSPm7jJqqRyBUZLt31SsDk=",
+        "owner": "Murkiness4095",
         "repo": "denial-apps",
-        "rev": "aaa24323bd8946673c5b676eb6764f42761a813a",
+        "rev": "f5db2b9babe35c4c6a179c79c8c7f1398539e63e",
         "type": "github"
       },
       "original": {
-        "owner": "duckyduckG",
+        "owner": "Murkiness4095",
         "repo": "denial-apps",
-        "rev": "aaa24323bd8946673c5b676eb6764f42761a813a",
+        "rev": "f5db2b9babe35c4c6a179c79c8c7f1398539e63e",
         "type": "github"
       }
     },
