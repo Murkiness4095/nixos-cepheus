@@ -164,9 +164,10 @@ stdenv.mkDerivation {
   doInstallCheck = stdenv.buildPlatform.canExecute stdenv.hostPlatform;
   installCheckPhase = ''
     runHook preInstallCheck
-    mkdir "$TMPDIR/firefox-profile"
-    MOZ_CRASHREPORTER_DISABLE=1 timeout 30 "$out/lib/vector5/firefox/firefox" \
-      --headless --no-remote --profile "$TMPDIR/firefox-profile" \
+    mkdir -p "$TMPDIR/firefox-home/profile"
+    HOME="$TMPDIR/firefox-home" FONTCONFIG_FILE="${fontconfig.out}/etc/fonts/fonts.conf" \
+      MOZ_CRASHREPORTER_DISABLE=1 timeout 30 "$out/lib/vector5/firefox/firefox" \
+      --headless --no-remote --profile "$TMPDIR/firefox-home/profile" \
       --screenshot "$TMPDIR/firefox.png" 'data:text/html,Vector5'
     test -s "$TMPDIR/firefox.png"
     runHook postInstallCheck
