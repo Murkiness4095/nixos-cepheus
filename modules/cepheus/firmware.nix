@@ -9,8 +9,5 @@ in
   hardware.wirelessRegulatoryDatabase = true;
   # DRM and the ADSP remote processor are built into the kernel.
   boot.initrd.extraFirmwarePaths = firmware.early;
-  hardware.bluetooth = {
-    enable = true;
-    powerOnBoot = false;
-  };
+  hardware.bluetooth.enable = true;
 }
