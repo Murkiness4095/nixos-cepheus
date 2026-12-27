@@ -6,14 +6,16 @@
   vulkan-loader,
 }:
 let
-  src = phonewave + "/services/camera/braun";
+  braunSrc = phonewave + "/services/camera/braun";
 in
 rustPlatform.buildRustPackage {
   pname = "braun";
   version = "0.1.0";
-  inherit src;
+  src = phonewave;
+  # The calibration test reads devices/ from the Phonewave repository root.
+  setSourceRoot = ''sourceRoot="$(stripHash "$src")/services/camera/braun"'';
 
-  cargoLock.lockFile = "${src}/Cargo.lock";
+  cargoLock.lockFile = "${braunSrc}/Cargo.lock";
   nativeBuildInputs = [ makeWrapper ];
 
   postPatch = ''
@@ -24,17 +26,17 @@ rustPlatform.buildRustPackage {
   postInstall = ''
     wrapProgram "$out/bin/braun" \
       --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ vulkan-loader ]}
-    install -Dm644 ${src}/packaging/braun.service \
+    install -Dm644 ${braunSrc}/packaging/braun.service \
       "$out/lib/systemd/system/braun.service"
-    install -Dm644 ${src}/packaging/org.braun.service \
+    install -Dm644 ${braunSrc}/packaging/org.braun.service \
       "$out/share/dbus-1/system-services/org.braun.service"
-    install -Dm644 ${src}/packaging/org.braun.conf \
+    install -Dm644 ${braunSrc}/packaging/org.braun.conf \
       "$out/share/dbus-1/system.d/org.braun.conf"
     substituteInPlace \
       "$out/lib/systemd/system/braun.service" \
       "$out/share/dbus-1/system-services/org.braun.service" \
       --replace-fail /usr/bin/braun "$out/bin/braun"
-    install -Dm644 -t "$out/share/braun/sensors" ${src}/sensors/*.toml
+    install -Dm644 -t "$out/share/braun/sensors" ${braunSrc}/sensors/*.toml
     install -Dm644 ${./braun/imx481.toml} "$out/share/braun/sensors/imx481.toml"
   '';
 
