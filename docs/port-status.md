@@ -113,7 +113,7 @@ Linux 7.3.7 的日志确认 Denial 请求了 `poweroff`。重启后读取 PM8150
 
 [LineageOS 设备源码](https://github.com/LineageOS/android_device_xiaomi_cepheus/blob/lineage-24.0/proprietary-files.txt)列出后置 IMX586、IMX481、S5K3M5 和前置 S5K3T1。[板级设备树](https://github.com/LineageOS/android_kernel_xiaomi_sm8150/blob/lineage-24.0/arch/arm64/boot/dts/qcom/xiaomi/overlay/cepheus/cepheus-sm8150-camera-sensor-mtp.dtsi)分别将这四路接到 CSIPHY 1、0、3、2。
 
-从[米 9 原厂模组参数副本](https://github.com/PixelOS-Devices-old/vendor_xiaomi_cepheus/tree/fifteen/proprietary/vendor/lib64/camera)读得 IMX586 三种模组的 CCI 写地址字段并不相同，lane assignment 均为 `0x0210`。同一参数源中的 IMX481 使用 19.2 MHz MCLK，而候选内核的 IMX481 驱动目前只接受 24 MHz。不能直接套用 OnePlus 的 IMX586 模组设置，也不能只在设备树中启用 IMX481。验收需读回实际传感器 ID，并通过 CAMSS 捕获实景帧。
+[米 9 原厂模组参数](https://github.com/PixelOS-Devices-old/vendor_xiaomi_cepheus/tree/fifteen/proprietary/vendor/lib64/camera)中，三种 IMX481 模组均未覆盖 `sensorSlaveAddress`，默认写地址是 `0x34`，对应 Linux 的 7 位地址 `0x1a`。独立候选把 IMX481 接到 CCI0 master 0 和 CSIPHY0，使用 19.2 MHz MCLK、四路 D-PHY 和 4656×3496 RAW10。尚未上机；验收须读回 `0x0481`，从 CAMSS 捕获实景帧，并在相机应用中预览及拍摄。IMX586、S5K3M5 和 S5K3T1 未接入此候选。
 
 ## 通过 USB 复查
 
