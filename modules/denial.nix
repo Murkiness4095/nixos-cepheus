@@ -7,6 +7,7 @@
   denial-source,
   denialAppsSource,
   gpuiSource,
+  phonewave,
 }:
 {
   config,
@@ -19,6 +20,7 @@ let
     inherit denial-source denialAppsSource gpuiSource;
   };
   denialMobileApps = pkgs.callPackage ../packages/denial-mobile-apps.nix { };
+  braun = pkgs.callPackage ../packages/braun.nix { inherit phonewave; };
   useFcitx =
     pkgs.stdenv.hostPlatform.isAarch64
     && config.programs.denial.enable
@@ -72,8 +74,20 @@ in
       programs.droidloom.enable = lib.mkDefault true;
       hardware.graphics.enable = lib.mkDefault true;
       services.libinput.enable = lib.mkDefault true;
-      environment.systemPackages = [ denialMobileApps ];
-      systemd.packages = [ denialMobileApps ];
+      environment.systemPackages = [
+        braun
+        denialMobileApps
+      ];
+      systemd.packages = [
+        braun
+        denialMobileApps
+      ];
+      services.dbus.packages = [ braun ];
+      users.groups.braun = { };
+      users.users.braun = {
+        isSystemUser = true;
+        group = "braun";
+      };
 
       i18n.inputMethod = lib.mkIf pkgs.stdenv.hostPlatform.isAarch64 {
         enable = lib.mkDefault true;
