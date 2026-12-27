@@ -172,7 +172,7 @@
       nixosConfigurations.cepheus = native;
       nixosModules.droidloom = import ./modules/droidloom.nix;
       nixosModules.denial = import ./modules/denial.nix {
-        inherit (inputs) denial-source;
+        inherit (inputs) denial-source phonewave;
         denialAppsSource = inputs.denial-apps-source;
         gpuiSource = inputs.gpui-source;
       };
