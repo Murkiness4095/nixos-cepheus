@@ -156,7 +156,8 @@ stdenv.mkDerivation {
     for executable in firefox firefox-bin gfxtest; do
       patchelf --set-interpreter "$(< "$NIX_CC/nix-support/dynamic-linker")" "$firefox/$executable"
     done
-    wrapProgram "$firefox/firefox" \
+    # The Firefox launcher locates firefox-bin from its own filename.
+    wrapProgram "$firefox/firefox-bin" \
       --prefix LD_LIBRARY_PATH : "$firefox:${lib.makeLibraryPath libraries}"
   '';
 
