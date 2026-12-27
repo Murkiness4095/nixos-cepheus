@@ -154,6 +154,10 @@ jobs:
         if: github.event_name == 'pull_request'
         run: nix build --no-link .#checks.aarch64-linux.alsa-ucm
 
+      - name: Build braun on ARM64
+        if: github.event_name == 'pull_request'
+        run: nix build --no-link -L .#packages.aarch64-linux.braun
+
       - name: Build Denial on ARM64
         if: github.event_name == 'pull_request'
         run: nix build --no-link -L .#packages.aarch64-linux.denial
