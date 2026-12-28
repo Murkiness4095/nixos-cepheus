@@ -75,6 +75,14 @@ in
       dl_datagrams = 16
       dl_datagram_size = 8192
       mtu_max = 1492
+
+      [ims]
+      manufacturer = "Xiaomi"
+      model = "MI 9"
+      build = "cepheus-user 11 RKQ1.200826.002 V12.5.1.0.RFAMIXM release-keys"
+      release = "11"
+      sdk = "30"
+      device = "cepheus"
     '';
     systemd.mounts = [
       {
