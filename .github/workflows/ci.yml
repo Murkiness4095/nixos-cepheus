@@ -16,6 +16,10 @@ on:
         type: choice
         options: [tty, denial]
         default: tty
+      kernel_rev:
+        description: Temporary linux-perpetua revision for candidate validation
+        required: false
+        default: ""
       with_gapps:
         description: "[droidloom] 带 GApps (Include GApps)"
         type: boolean
@@ -127,6 +131,10 @@ jobs:
             fallback = false
             extra-substituters = https://nixos-cepheus.cachix.org
             extra-trusted-public-keys = nixos-cepheus.cachix.org-1:8Z01xtGR5mKaLCgQO64CetT/YeY4fesbwwx4qYNRUIE=
+
+      - name: Update candidate kernel input
+        if: github.event_name == 'workflow_dispatch' && inputs.kernel_rev != ''
+        run: nix flake lock --override-input cepheus-linux "github:Murkiness4095/linux-perpetua/${{ inputs.kernel_rev }}"
 
       - name: Evaluate image and check initrd drivers
         run: |

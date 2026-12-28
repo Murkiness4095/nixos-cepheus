@@ -19,7 +19,7 @@
       flake = false;
     };
     denial-apps-source = {
-      url = "github:Murkiness4095/denial-apps/f5db2b9babe35c4c6a179c79c8c7f1398539e63e";
+      url = "github:Murkiness4095/denial-apps/94cce5eff8e896f953658a57723c122f7d213f1c";
       flake = false;
     };
     gpui-source = {
@@ -28,7 +28,7 @@
     };
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     cepheus-linux = {
-      url = "github:Murkiness4095/linux-perpetua/cepheus";
+      url = "github:Murkiness4095/linux-perpetua/dcc8cdd6fcc11cbb625fa79177889cc41745831f";
       flake = false;
     };
     phonewave = {
