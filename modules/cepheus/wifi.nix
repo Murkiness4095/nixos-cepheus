@@ -7,6 +7,11 @@
 }:
 let
   dmail = pkgs.callPackage ../../packages/dmail.nix { inherit phonewave; };
+  denialUser =
+    if (config.programs.denial.enable or false) && config.services.greetd.enable then
+      config.services.greetd.settings.initial_session.user or null
+    else
+      null;
   mount = "/run/cepheus/modem";
   # Both the kernel and tqftpserv follow this link at runtime.
   firmware =
@@ -44,7 +49,13 @@ in
     boot.kernelModules = [ "qrtr_smd" ];
     hardware.firmware = [ firmware ];
     networking.modemmanager.enable = false;
-    users.groups.dmail = { };
+    services.resolved.enable = true;
+    services.geoclue2.enable = true;
+    environment.etc."geoclue/conf.d/90-dmail.conf".source = "${dmail}/share/dmail/geoclue.conf";
+    environment.etc."geoclue/conf.d/91-dmail-wifi.conf".source = "/run/dmail/geoclue-wifi.conf";
+    users.groups.dmail.members = lib.optional (
+      denialUser != null && (config.users.users.${denialUser}.isNormalUser or false)
+    ) denialUser;
     environment.systemPackages = [ dmail ];
     services.dbus.packages = [ dmail ];
     systemd.packages = [ dmail ];
@@ -53,6 +64,7 @@ in
       after = [ "cepheus-wifi.service" ];
       requires = [ "cepheus-wifi.service" ];
       partOf = [ "cepheus-wifi.service" ];
+      path = [ pkgs.curl ];
     };
     environment.etc."dmail/device.toml".text = ''
       [data]
