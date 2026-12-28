@@ -69,11 +69,20 @@ in
     environment.etc."dmail/device.toml".text = ''
       [data]
       ipa_netdev = "rmnet_ipa0"
-      dpm = { ep_type = "embedded", iface = 1, rx = 2, tx = 24 }
+      # DPM names the SM8150 IPA v4.1 endpoints from the modem's perspective.
+      dpm = { ep_type = "embedded", iface = 1, rx = 2, tx = 11 }
       qmap = "v4"
       dl_datagrams = 16
       dl_datagram_size = 8192
       mtu_max = 1492
+
+      [ims]
+      manufacturer = "Xiaomi"
+      model = "MI 9"
+      build = "RKQ1.200826.002"
+      release = "11"
+      sdk = "30"
+      device = "cepheus"
     '';
     systemd.mounts = [
       {

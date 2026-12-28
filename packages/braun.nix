@@ -38,6 +38,7 @@ rustPlatform.buildRustPackage {
       --replace-fail /usr/bin/braun "$out/bin/braun"
     install -Dm644 -t "$out/share/braun/sensors" ${braunSrc}/sensors/*.toml
     install -Dm644 ${./braun/imx481.toml} "$out/share/braun/sensors/imx481.toml"
+    install -Dm644 ${./braun/s5k3t1.toml} "$out/share/braun/sensors/s5k3t1.toml"
   '';
 
   meta = {
