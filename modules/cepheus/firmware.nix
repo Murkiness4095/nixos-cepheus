@@ -3,9 +3,17 @@ let
   firmware = pkgs.buildPackages.callPackage ../../packages/firmware-cepheus.nix {
     inherit cepheusSupport;
   };
+  gfcepFirmware = pkgs.buildPackages.runCommand "cepheus-gfcep-firmware-link" {
+    passthru.compressFirmware = false;
+  } ''
+    mkdir -p "$out/lib/firmware"
+    for file in gfcep.mdt gfcep.b00 gfcep.b01 gfcep.b02 gfcep.b03 gfcep.b04 gfcep.b05 gfcep.b06 gfcep.b07; do
+      ln -s "/run/cepheus/modem/image/$file" "$out/lib/firmware/$file"
+    done
+  '';
 in
 {
-  hardware.firmware = [ firmware ];
+  hardware.firmware = [ firmware gfcepFirmware ];
   hardware.wirelessRegulatoryDatabase = true;
   # DRM and the ADSP remote processor are built into the kernel.
   boot.initrd.extraFirmwarePaths = firmware.early;
