@@ -135,13 +135,15 @@ jobs:
       - name: Update candidate kernel input
         if: github.event_name == 'workflow_dispatch' && inputs.kernel_rev != ''
         env:
+          GH_TOKEN: ${{ github.token }}
           KERNEL_REV: ${{ inputs.kernel_rev }}
         run: |
           if [[ ! $KERNEL_REV =~ ^[0-9a-f]{40}$ ]]; then
             echo '::error::kernel_rev must be a full lowercase commit SHA.'
             exit 1
           fi
-          nix flake lock --override-input cepheus-linux "github:Murkiness4095/linux-perpetua/$KERNEL_REV"
+          nix --option access-tokens "github.com=$GH_TOKEN" flake lock \
+            --override-input cepheus-linux "github:Murkiness4095/linux-perpetua/$KERNEL_REV"
 
       - name: Evaluate image and check initrd drivers
         run: |
