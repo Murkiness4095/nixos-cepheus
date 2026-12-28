@@ -19,7 +19,7 @@
       flake = false;
     };
     denial-apps-source = {
-      url = "github:Murkiness4095/denial-apps/f5db2b9babe35c4c6a179c79c8c7f1398539e63e";
+      url = "github:Murkiness4095/denial-apps/98667ec0b62ad6551d747ce105eb96a017b56a21";
       flake = false;
     };
     gpui-source = {
