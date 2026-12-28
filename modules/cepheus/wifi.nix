@@ -79,7 +79,7 @@ in
       [ims]
       manufacturer = "Xiaomi"
       model = "MI 9"
-      build = "cepheus-user 11 RKQ1.200826.002 V12.5.1.0.RFAMIXM release-keys"
+      build = "RKQ1.200826.002"
       release = "11"
       sdk = "30"
       device = "cepheus"
