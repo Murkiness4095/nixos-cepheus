@@ -44,6 +44,10 @@ in
     boot.kernelModules = [ "qrtr_smd" ];
     hardware.firmware = [ firmware ];
     networking.modemmanager.enable = false;
+    services.resolved.enable = true;
+    services.geoclue2.enable = true;
+    environment.etc."geoclue/conf.d/90-dmail.conf".source = "${dmail}/share/dmail/geoclue.conf";
+    environment.etc."geoclue/conf.d/91-dmail-wifi.conf".source = "/run/dmail/geoclue-wifi.conf";
     users.groups.dmail = { };
     environment.systemPackages = [ dmail ];
     services.dbus.packages = [ dmail ];
@@ -53,6 +57,7 @@ in
       after = [ "cepheus-wifi.service" ];
       requires = [ "cepheus-wifi.service" ];
       partOf = [ "cepheus-wifi.service" ];
+      path = [ pkgs.curl ];
     };
     environment.etc."dmail/device.toml".text = ''
       [data]

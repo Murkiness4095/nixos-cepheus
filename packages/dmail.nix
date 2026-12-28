@@ -26,6 +26,7 @@ rustPlatform.buildRustPackage {
       --replace-fail /bin/kill ${coreutils}/bin/kill
     install -Dm644 ${src}/packaging/org.dmail.conf \
       "$out/share/dbus-1/system.d/org.dmail.conf"
+    install -Dm644 ${src}/packaging/geoclue.conf "$out/share/dmail/geoclue.conf"
   '';
 
   meta = {

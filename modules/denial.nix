@@ -21,6 +21,7 @@ let
   };
   denialMobileApps = pkgs.callPackage ../packages/denial-mobile-apps.nix { };
   braun = pkgs.callPackage ../packages/braun.nix { inherit phonewave; };
+  screenRecord = pkgs.callPackage ../packages/screen-record.nix { inherit phonewave; };
   useFcitx =
     pkgs.stdenv.hostPlatform.isAarch64
     && config.programs.denial.enable
@@ -77,6 +78,7 @@ in
       environment.systemPackages = [
         braun
         denialMobileApps
+        screenRecord
       ];
       systemd.packages = [
         braun

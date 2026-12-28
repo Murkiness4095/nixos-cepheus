@@ -179,6 +179,9 @@
       nixosConfigurations.cepheus-denial = denial;
       nixosConfigurations.cepheus-denial-gapps = denialGapps;
       packages.aarch64-linux.denial = denial.config.programs.denial.package;
+      packages.aarch64-linux.screen-record = denial.pkgs.callPackage ./packages/screen-record.nix {
+        inherit (inputs) phonewave;
+      };
       packages.aarch64-linux.braun = denial.pkgs.callPackage ./packages/braun.nix {
         inherit (inputs) phonewave;
       };
