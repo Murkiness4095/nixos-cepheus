@@ -21,6 +21,7 @@ let
   };
   denialMobileApps = pkgs.callPackage ../packages/denial-mobile-apps.nix { };
   braun = pkgs.callPackage ../packages/braun.nix { inherit phonewave; };
+  callsManager = pkgs.callPackage ../packages/calls-manager.nix { };
   screenRecord = pkgs.callPackage ../packages/screen-record.nix { inherit phonewave; };
   useFcitx =
     pkgs.stdenv.hostPlatform.isAarch64
@@ -85,6 +86,24 @@ in
         denialMobileApps
       ];
       services.dbus.packages = [ braun ];
+      systemd.user.services.calls-manager = lib.mkIf (config.cepheus.wifi.enable or false) {
+        description = "Phonewave incoming call notifications";
+        wantedBy = [ "graphical-session.target" ];
+        partOf = [ "graphical-session.target" ];
+        after = [
+          "graphical-session.target"
+          "pipewire-pulse.service"
+        ];
+        serviceConfig = {
+          ExecStart = "${callsManager}/bin/calls-manager";
+          Restart = "on-failure";
+          RestartSec = 5;
+        };
+      };
+      # The Droidloom device broker checks this path before choosing braun over the camera portal.
+      systemd.tmpfiles.rules = lib.mkIf config.programs.droidloom.enable [
+        "L /usr/share/dbus-1/system-services/org.braun.service - - - - /run/current-system/sw/share/dbus-1/system-services/org.braun.service"
+      ];
       users.groups.braun = { };
       users.users.braun = {
         isSystemUser = true;
