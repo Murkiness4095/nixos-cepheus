@@ -39,67 +39,6 @@ let
     EOF
         fi
   '';
-  fcitx5ProfileInit = pkgs.writeShellScript "fcitx5-profile-init" ''
-    set -eu
-    conf_dir="''${XDG_CONFIG_HOME:-$HOME/.config}/fcitx5"
-    profile="$conf_dir/profile"
-    ${pkgs.coreutils}/bin/mkdir -p "$conf_dir"
-    if [ ! -e "$profile" ]; then
-      ${pkgs.coreutils}/bin/cat > "$profile" <<'EOF'
-    [Groups/0]
-    Name=默认
-    Default Layout=us
-    DefaultIM=rime
-
-    [Groups/0/Items/0]
-    Name=rime
-    Layout=
-
-    [Groups/0/Items/1]
-    Name=keyboard-us
-    Layout=
-
-    [GroupOrder]
-    0=默认
-    EOF
-    else
-      ${pkgs.gnused}/bin/sed -i 's/^DefaultIM=.*/DefaultIM=rime/' "$profile"
-      if ! ${pkgs.gnugrep}/bin/grep -Fqx 'DefaultIM=rime' "$profile"; then
-        ${pkgs.gnused}/bin/sed -i '/^Default Layout=/a DefaultIM=rime' "$profile"
-      fi
-    fi
-    if ! ${pkgs.gnugrep}/bin/grep -Fqx 'Name=keyboard-us' "$profile"; then
-      item=$(${pkgs.gawk}/bin/awk '
-        /^\[Groups\/0\/Items\/[0-9]+\]$/ {
-          n=$0
-          sub(/.*Items\//, "", n)
-          sub(/\].*/, "", n)
-          if (n >= item) item = n + 1
-        }
-        END { print item + 0 }
-      ' "$profile")
-      tmp="$profile.new"
-      ${pkgs.gawk}/bin/awk -v item="$item" '
-        !inserted && /^\[GroupOrder\]$/ {
-          print "[Groups/0/Items/" item "]"
-          print "Name=keyboard-us"
-          print "Layout="
-          print ""
-          inserted = 1
-        }
-        { print }
-        END {
-          if (!inserted) {
-            print ""
-            print "[Groups/0/Items/" item "]"
-            print "Name=keyboard-us"
-            print "Layout="
-          }
-        }
-      ' "$profile" > "$tmp"
-      ${pkgs.coreutils}/bin/mv "$tmp" "$profile"
-    fi
-  '';
   droidloomImeSetup = pkgs.writeShellScript "droidloom-ime-setup" ''
     set -eu
     ${config.programs.droidloom.package}/bin/droidloomctl wait >/dev/null 2>&1 || true
@@ -164,11 +103,11 @@ in
               DefaultIM = "rime";
             };
             "Groups/0/Items/0" = {
-              Name = "rime";
+              Name = "keyboard-us";
               Layout = "";
             };
             "Groups/0/Items/1" = {
-              Name = "keyboard-us";
+              Name = "rime";
               Layout = "";
             };
             GroupOrder = {
@@ -219,10 +158,7 @@ in
           SDL_IM_MODULE = "fcitx";
         };
         serviceConfig = {
-          ExecStartPre = [
-            fcitx5WaylandImInit
-            fcitx5ProfileInit
-          ];
+          ExecStartPre = fcitx5WaylandImInit;
           ExecStart = "${config.i18n.inputMethod.package}/bin/fcitx5 --replace";
           Restart = "on-failure";
         };
