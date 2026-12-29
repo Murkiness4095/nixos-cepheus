@@ -1,0 +1,104 @@
+diff --git a/src/ims.rs b/src/ims.rs
+index 42ade7c..2c5a898 100644
+--- a/src/ims.rs
++++ b/src/ims.rs
+@@ -36,8 +36,6 @@ const LINK_LOCAL_MUX: u8 = 4;
+ const LINK_LOCAL_APN: &str = "linklocal";
+ const BEARER_MUX: u8 = 3;
+ const BEARER_APN: &str = "ims";
+-/// The modem profile the bearer runs on.
+-const BEARER_PROFILE: u8 = 2;
+ const NO_PROFILE: u8 = 0xff;
+ 
+ const SUBSCRIPTION_NONE: u32 = 0xff;
+@@ -152,10 +150,24 @@ fn parse_link_address(msg: &Message) -> Option<ModemEnd> {
+     })
+ }
+ 
+-/// Activate's APN: a length, then the name.
+-fn activation_apn(msg: &Message) -> Option<&str> {
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++struct Activation<'a> {
++    apn: &'a str,
++    profile: u8,
++}
++
++/// DCM connection parameters: length-prefixed APN, then APN type, RAT, IP
++/// family and the packed 3GPP/3GPP2 profile number.
++fn activation(msg: &Message) -> Option<Activation<'_>> {
+     let v = msg.tlv(0x01)?;
+-    std::str::from_utf8(v.get(1..1 + usize::from(*v.first()?))?).ok()
++    let apn_len = usize::from(*v.first()?);
++    let apn_end = 1usize.checked_add(apn_len)?;
++    let apn = std::str::from_utf8(v.get(1..apn_end)?).ok()?;
++    let profile = u32::from_le_bytes(
++        v.get(apn_end.checked_add(12)?..)?.get(..4)?.try_into().ok()?,
++    );
++    let profile = u8::try_from(profile & 0xff).ok().filter(|&profile| profile != 0)?;
++    Some(Activation { apn, profile })
+ }
+ 
+ fn words(words: &[u32]) -> Vec<u8> {
+@@ -638,13 +650,15 @@ impl<'a> Ims<'a> {
+         match msg.id {
+             DCM_ACTIVATE => {
+                 let token = msg.tlv(0x10).unwrap_or(&[0; 4]).to_vec();
+-                let apn = activation_apn(&msg).unwrap_or_default();
++                let request = activation(&msg);
+                 // A failure after a success reply resets the phone: refuse in
+                 // the reply itself.
+-                let started = if apn.eq_ignore_ascii_case(BEARER_APN) {
+-                    self.start_bearer(token.clone()).await
++                let started = if let Some(request) = request
++                    .filter(|request| request.apn.eq_ignore_ascii_case(BEARER_APN))
++                {
++                    self.start_bearer(token.clone(), request.profile).await
+                 } else {
+-                    Err(format!("no bearer for APN {apn:?}"))
++                    Err("invalid IMS activation parameters".to_owned())
+                 };
+                 match started {
+                     Ok(address) => {
+@@ -714,7 +728,7 @@ impl<'a> Ims<'a> {
+ 
+     /// Step 4: starts the bearer; its address. IPv6 first: Iliad refuses
+     /// IPv4 on its IMS profile (nx809j, 2026-11-02).
+-    async fn start_bearer(&mut self, token: Vec<u8>) -> Result<IpAddr, String> {
++    async fn start_bearer(&mut self, token: Vec<u8>, profile: u8) -> Result<IpAddr, String> {
+         if let Some(old) = self.bearer.take() {
+             let _ = data::stop(&old.wds, old.handle).await;
+         }
+@@ -729,7 +743,7 @@ impl<'a> Ims<'a> {
+             .await?;
+             let msg = Message::request(WDS_START_NETWORK)
+                 .with(0x19, [family])
+-                .with(0x31, [BEARER_PROFILE])
++                .with(0x31, [profile])
+                 .with(0x32, [NO_PROFILE])
+                 .with(0x35, [CALL_EMBEDDED]);
+             let reply = wds
+@@ -835,9 +849,22 @@ mod tests {
+     }
+ 
+     #[test]
+-    fn reads_activation_apn() {
++    fn reads_requested_3gpp_profile() {
++        let params = [
++            3, b'i', b'm', b's', // APN
++            0, 0, 0, 0, // APN type
++            2, 0, 0, 0, // LTE
++            1, 0, 0, 0, // IPv6
++            4, 0, 0, 0, // 3GPP profile 4
++        ];
++        let msg = Message::request(DCM_ACTIVATE).with(0x01, params);
++        assert_eq!(activation(&msg), Some(Activation { apn: "ims", profile: 4 }));
++    }
++
++    #[test]
++    fn rejects_activation_without_a_profile() {
+         let msg = Message::request(DCM_ACTIVATE).with(0x01, [3, b'i', b'm', b's']);
+-        assert_eq!(activation_apn(&msg), Some("ims"));
++        assert_eq!(activation(&msg), None);
+     }
+ 
+     #[test]

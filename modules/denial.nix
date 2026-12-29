@@ -106,6 +106,12 @@ in
           );
         };
       };
+      environment.variables = lib.mkIf useFcitx {
+        GTK_IM_MODULE = "fcitx";
+        QT_IM_MODULE = "fcitx";
+        XMODIFIERS = "@im=fcitx";
+        SDL_IM_MODULE = "fcitx";
+      };
 
       # Workaround for https://github.com/denialwm/denial/issues/455:
       # Stagecraft + Impeller Vulkan triggers a6xx GPU faults and SIGABRT on Adreno 640.
@@ -127,10 +133,25 @@ in
         description = "Fcitx5 input method for Denial";
         wantedBy = [ "denial-session.target" ];
         partOf = [ "denial-session.target" ];
+        environment = {
+          GTK_IM_MODULE = "fcitx";
+          QT_IM_MODULE = "fcitx";
+          XMODIFIERS = "@im=fcitx";
+          SDL_IM_MODULE = "fcitx";
+        };
         serviceConfig = {
           ExecStartPre = fcitx5WaylandImInit;
           ExecStart = "${config.i18n.inputMethod.package}/bin/fcitx5 --replace";
           Restart = "on-failure";
+        };
+      };
+
+      systemd.user.services.droidloom = lib.mkIf (config.programs.droidloom.enable && useFcitx) {
+        environment = {
+          GTK_IM_MODULE = "fcitx";
+          QT_IM_MODULE = "fcitx";
+          XMODIFIERS = "@im=fcitx";
+          SDL_IM_MODULE = "fcitx";
         };
       };
 
