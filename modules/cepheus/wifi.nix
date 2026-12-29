@@ -22,6 +22,9 @@ let
       ''
         mkdir -p "$out/lib/firmware"
         ln -s ${mount}/image "$out/lib/firmware/mpss"
+        for file in gfcep.mdt gfcep.b0{0,1,2,3,4,5,6,7}; do
+          ln -s "${mount}/image/$file" "$out/lib/firmware/$file"
+        done
       '';
   helper = command: {
     partOf = [ "cepheus-wifi.service" ];
