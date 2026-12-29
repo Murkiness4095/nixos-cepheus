@@ -3,17 +3,17 @@
     "cepheus-linux": {
       "flake": false,
       "locked": {
-        "lastModified": 1798535474,
-        "narHash": "sha256-iVafhyhIMtRnXuisfBCscgdhgimHpfZ1wEvgaLVlyY0=",
+        "lastModified": 1798555078,
+        "narHash": "sha256-iQ92zCUn13FFx4EnY5sf6zp/JshthETvyWplA044xZE=",
         "owner": "Murkiness4095",
         "repo": "linux-perpetua",
-        "rev": "b1916210ae1e3ebbf07df253ee82c234eaad6a40",
+        "rev": "eca8a2d2852063e2513ee08252c357d105974d90",
         "type": "github"
       },
       "original": {
         "owner": "Murkiness4095",
         "repo": "linux-perpetua",
-        "rev": "b1916210ae1e3ebbf07df253ee82c234eaad6a40",
+        "rev": "eca8a2d2852063e2513ee08252c357d105974d90",
         "type": "github"
       }
     },
