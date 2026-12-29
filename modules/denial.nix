@@ -96,6 +96,24 @@ in
         type = lib.mkDefault "fcitx5";
         fcitx5 = {
           waylandFrontend = lib.mkDefault true;
+          settings.inputMethod = lib.mkDefault {
+            "Groups/0" = {
+              Name = "Default";
+              "Default Layout" = "us";
+              DefaultIM = "rime";
+            };
+            "Groups/0/Items/0" = {
+              Name = "keyboard-us";
+              Layout = "";
+            };
+            "Groups/0/Items/1" = {
+              Name = "rime";
+              Layout = "";
+            };
+            GroupOrder = {
+              "0" = "Default";
+            };
+          };
           addons = lib.mkDefault (
             with pkgs;
             [
