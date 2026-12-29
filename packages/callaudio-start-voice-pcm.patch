@@ -1,0 +1,61 @@
+diff --git a/src/native.c b/src/native.c
+--- a/src/native.c
++++ b/src/native.c
+@@ -170,9 +170,9 @@ void callaudio_pcm_release(void *handle)
+ }
+ 
+ /*
+- * Opens PCM `name` for playback and capture and leaves both prepared, never
+- * started: a voice PCM that moves no data, whose call runs while both its
+- * directions are prepared (the Qualcomm QDSP6 voice front ends). *handle is
++ * Starts the backend DAIs of a QDSP6 voice PCM without transferring samples.
++ * Preparing both directions starts the DSP session, but codecs such as the
++ * WCD9340 enable their bus streams only on trigger START. *handle is
+  * for callaudio_call_release.
+  */
+ int callaudio_call_hold(const char *name, void **handle)
+@@ -180,19 +180,35 @@ int callaudio_call_hold(const char *name, void **handle)
+ 	snd_pcm_t **pcm = calloc(2, sizeof(*pcm));
++	snd_pcm_sw_params_t *sw;
++	snd_pcm_uframes_t boundary;
+ 	int ret;
+ 
+ 	if (!pcm)
+ 		return -ENOMEM;
+ 	ret = pcm_prepare(name, SND_PCM_STREAM_PLAYBACK, &pcm[0]);
+-	if (ret < 0) {
+-		free(pcm);
+-		return ret;
+-	}
++	if (ret < 0)
++		goto free_pcm;
+ 	ret = pcm_prepare(name, SND_PCM_STREAM_CAPTURE, &pcm[1]);
+-	if (ret < 0) {
+-		snd_pcm_close(pcm[0]);
+-		free(pcm);
+-		return ret;
+-	}
++	if (ret < 0)
++		goto close_playback;
++
++	/* The DSP supplies the speech; there is no AP playback buffer to fill. */
++	snd_pcm_sw_params_alloca(&sw);
++	if ((ret = snd_pcm_sw_params_current(pcm[0], sw)) < 0 ||
++	    (ret = snd_pcm_sw_params_get_boundary(sw, &boundary)) < 0 ||
++	    (ret = snd_pcm_sw_params_set_stop_threshold(pcm[0], sw, boundary)) < 0 ||
++	    (ret = snd_pcm_sw_params(pcm[0], sw)) < 0 ||
++	    (ret = snd_pcm_start(pcm[0])) < 0 ||
++	    (ret = snd_pcm_start(pcm[1])) < 0)
++		goto close_capture;
++
+ 	*handle = pcm;
+ 	return 0;
++
++close_capture:
++	snd_pcm_close(pcm[1]);
++close_playback:
++	snd_pcm_close(pcm[0]);
++free_pcm:
++	free(pcm);
++	return ret;
+ }
