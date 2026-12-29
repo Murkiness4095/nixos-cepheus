@@ -13,6 +13,7 @@ rustPlatform.buildRustPackage {
   pname = "callaudio";
   version = "0.1.0";
   inherit src;
+  patches = [ ./callaudio-start-voice-pcm.patch ];
 
   cargoLock.lockFile = "${src}/Cargo.lock";
   nativeBuildInputs = [ pkg-config ];
