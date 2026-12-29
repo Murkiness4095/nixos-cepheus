@@ -62,7 +62,13 @@ let
     [GroupOrder]
     0=默认
     EOF
-    elif ! ${pkgs.gnugrep}/bin/grep -Fqx 'Name=keyboard-us' "$profile"; then
+    else
+      ${pkgs.gnused}/bin/sed -i 's/^DefaultIM=.*/DefaultIM=rime/' "$profile"
+      if ! ${pkgs.gnugrep}/bin/grep -Fqx 'DefaultIM=rime' "$profile"; then
+        ${pkgs.gnused}/bin/sed -i '/^Default Layout=/a DefaultIM=rime' "$profile"
+      fi
+    fi
+    if ! ${pkgs.gnugrep}/bin/grep -Fqx 'Name=keyboard-us' "$profile"; then
       item=$(${pkgs.gawk}/bin/awk '
         /^\[Groups\/0\/Items\/[0-9]+\]$/ {
           n=$0
