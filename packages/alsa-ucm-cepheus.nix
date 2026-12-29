@@ -12,6 +12,14 @@ runCommand "alsa-ucm-cepheus" { } ''
   # The pinned DTS uses a different card model / long name than the Ubuntu port.
   ln -s 'xiaomi cepheus.conf' "$out/conf.d/sm8150/Xiaomi Mi 9.conf"
   ln -s 'xiaomi cepheus.conf' "$out/conf.d/sm8150/XiaoMi-Mi9-Cepheus-XiaoMi9.conf"
+  install -m644 ${./VoiceCall.conf} "$out/xiaomi/cepheus/VoiceCall.conf"
+  cat >> "$out/conf.d/sm8150/xiaomi cepheus.conf" <<'EOF'
+
+  SectionUseCase."Voice Call" {
+      File "/xiaomi/cepheus/VoiceCall.conf"
+      Comment "Modem voice calls"
+  }
+  EOF
 
   # Ensure MultiMedia1 has a backend DAI enabled when probing HiFi, and
   # match the DTS slimcap-dai-link (SLIMBUS_0_TX) instead of SLIMBUS_5_TX.

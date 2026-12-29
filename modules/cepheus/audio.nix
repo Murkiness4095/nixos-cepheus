@@ -3,10 +3,12 @@
   lib,
   pkgs,
   cepheusSupport,
+  phonewave,
   ...
 }:
 let
   ucm = pkgs.callPackage ../../packages/alsa-ucm-cepheus.nix { inherit cepheusSupport; };
+  callaudio = pkgs.callPackage ../../packages/callaudio.nix { inherit phonewave; };
 in
 {
   options.cepheus.audio.enable = lib.mkOption {
@@ -17,6 +19,13 @@ in
   config = lib.mkIf config.cepheus.audio.enable {
     environment.sessionVariables.ALSA_CONFIG_UCM2 = "${ucm}";
     systemd.user.services.wireplumber.environment.ALSA_CONFIG_UCM2 = "${ucm}";
+    systemd.packages = lib.optional config.cepheus.wifi.enable callaudio;
+    services.dbus.packages = lib.optional config.cepheus.wifi.enable callaudio;
+    systemd.user.services.callaudio = lib.mkIf config.cepheus.wifi.enable {
+      wantedBy = [ "graphical-session.target" ];
+      partOf = [ "graphical-session.target" ];
+      environment.ALSA_CONFIG_UCM2 = "${ucm}";
+    };
     services.pipewire = {
       enable = true;
       alsa.enable = true;
