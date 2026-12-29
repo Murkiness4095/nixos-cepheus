@@ -1,0 +1,57 @@
+diff --git a/src/daemon.rs b/src/daemon.rs
+--- a/src/daemon.rs
++++ b/src/daemon.rs
+@@ -1341,6 +1341,9 @@ impl Life {
+ 
+     async fn on_voice(&mut self, d: &Daemon<'_>, msg: Message) {
+         if msg.id == voice::ALL_CALL_STATUS_IND {
++            for (id, reason) in voice::end_reasons(&msg) {
++                log(format!("call {id}: QMI end reason {reason:#06x}"));
++            }
+             self.update_calls(d, voice::parse_status(&msg)).await;
+         }
+     }
+diff --git a/src/voice.rs b/src/voice.rs
+--- a/src/voice.rs
++++ b/src/voice.rs
+@@ -98,6 +98,17 @@ pub fn parse_status(msg: &Message) -> Vec<Call> {
+     parse_calls(msg, 0x01, 0x10)
+ }
+ 
++/// Call End Reason TLV: one byte of count, then call ID and a 16-bit reason.
++pub fn end_reasons(msg: &Message) -> impl Iterator<Item = (u8, u16)> + '_ {
++    let records = match msg.tlv(0x14) {
++        Some([count, records @ ..]) if records.len() == usize::from(*count) * 3 => records,
++        _ => &[],
++    };
++    records
++        .chunks_exact(3)
++        .map(|r| (r[0], u16::from_le_bytes([r[1], r[2]])))
++}
++
+ /// Call information records are 7 bytes: id, state, type, direction, mode,
+ /// multipart, ALS. Numbers come as id, presentation, length, digits.
+ fn parse_calls(msg: &Message, info: u8, numbers: u8) -> Vec<Call> {
+@@ -220,6 +231,22 @@ mod tests {
+         tlvs.iter().fold(msg, |m, (t, v)| m.with(*t, *v))
+     }
+ 
++    #[test]
++    fn reads_end_reasons_by_call_id() {
++        let msg = indication(&[(0x14, &[2, 1, 0x34, 0x12, 2, 0xcd, 0xab])]);
++        assert_eq!(
++            end_reasons(&msg).collect::<Vec<_>>(),
++            [(1, 0x1234), (2, 0xabcd)]
++        );
++    }
++
++    #[test]
++    fn rejects_missing_and_malformed_end_reasons() {
++        assert_eq!(end_reasons(&indication(&[])).next(), None);
++        assert_eq!(end_reasons(&indication(&[(0x14, &[1, 1, 0])])).next(), None);
++        assert_eq!(end_reasons(&indication(&[(0x14, &[0, 1, 0, 0])])).next(), None);
++    }
++
+     #[test]
+     fn reads_an_incoming_call() {
+         // As aston's modem sent it on 2026-10-21: call 1, incoming, voice,

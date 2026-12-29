@@ -13,7 +13,10 @@ rustPlatform.buildRustPackage {
   pname = "dmail";
   version = "0.1.0";
   inherit src;
-  patches = [ ./dmail-ims-profile.patch ];
+  patches = [
+    ./dmail-ims-profile.patch
+    ./dmail-voice-end-reason.patch
+  ];
 
   cargoLock.lockFile = "${src}/Cargo.lock";
   nativeBuildInputs = [ pkg-config ];

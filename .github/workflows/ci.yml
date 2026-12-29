@@ -180,6 +180,9 @@ jobs:
           if grep -Fxq packages/droidloom.nix <<<"$files"; then
             nix build --no-link -L .#packages.aarch64-linux.droidloom .#packages.aarch64-linux.droidloom-gapps
           fi
+          if grep -Eq '^packages/dmail(\.nix|-.+\.patch)$' <<<"$files"; then
+            nix build --no-link -L .#packages.aarch64-linux.dmail
+          fi
 
       # Only explicit publication steps receive a Cachix token.
       - name: Build or restore Denial
