@@ -19,12 +19,24 @@ in
   config = lib.mkIf config.cepheus.audio.enable {
     environment.sessionVariables.ALSA_CONFIG_UCM2 = "${ucm}";
     systemd.user.services.wireplumber.environment.ALSA_CONFIG_UCM2 = "${ucm}";
-    systemd.packages = lib.optional config.cepheus.wifi.enable callaudio;
-    services.dbus.packages = lib.optional config.cepheus.wifi.enable callaudio;
     systemd.user.services.callaudio = lib.mkIf config.cepheus.wifi.enable {
+      description = "Call audio: the sound card follows the modem's calls";
       wantedBy = [ "graphical-session.target" ];
       partOf = [ "graphical-session.target" ];
+      after = [
+        "pipewire.service"
+        "wireplumber.service"
+      ];
+      wants = [ "wireplumber.service" ];
       environment.ALSA_CONFIG_UCM2 = "${ucm}";
+      serviceConfig = {
+        Type = "dbus";
+        BusName = "org.callaudio";
+        ExecStart = "${callaudio}/bin/callaudio";
+        TimeoutStartSec = "infinity";
+        Restart = "on-failure";
+        RestartSec = 2;
+      };
     };
     services.pipewire = {
       enable = true;

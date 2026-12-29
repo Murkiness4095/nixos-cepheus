@@ -21,15 +21,6 @@ rustPlatform.buildRustPackage {
     pipewire
   ];
 
-  postInstall = ''
-    install -Dm644 ${src}/packaging/callaudio.service "$out/lib/systemd/user/callaudio.service"
-    install -Dm644 ${src}/packaging/org.callaudio.service "$out/share/dbus-1/services/org.callaudio.service"
-    substituteInPlace \
-      "$out/lib/systemd/user/callaudio.service" \
-      "$out/share/dbus-1/services/org.callaudio.service" \
-      --replace-fail /usr/bin/callaudio "$out/bin/callaudio"
-  '';
-
   meta = {
     description = "Routes Phonewave modem calls through ALSA and PipeWire";
     homepage = "https://github.com/denialwm/phonewave/tree/main/services/audio/callaudio";
