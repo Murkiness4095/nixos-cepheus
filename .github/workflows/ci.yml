@@ -128,6 +128,9 @@ jobs:
             extra-substituters = https://nixos-cepheus.cachix.org
             extra-trusted-public-keys = nixos-cepheus.cachix.org-1:8Z01xtGR5mKaLCgQO64CetT/YeY4fesbwwx4qYNRUIE=
 
+      - name: Resolve the experimental kernel pin
+        run: nix flake update cepheus-linux
+
       - name: Evaluate image and check initrd drivers
         run: |
           nix eval --impure --json --file ci/plan.nix > "$RUNNER_TEMP/cepheus-plan.json"
