@@ -1,0 +1,62 @@
+{
+  fetchFromGitHub,
+  lib,
+  phonewave,
+  stdenv,
+}:
+let
+  minkipc = fetchFromGitHub {
+    owner = "qualcomm";
+    repo = "minkipc";
+    rev = "6ab4aedfbbacd366f0e064c1c72b09ad54b31761";
+    hash = "sha256-LjKJXbsjfaKnUJ4uYsIgf0dvppkLUy2F3dYmz1Pygu4=";
+  };
+in
+stdenv.mkDerivation {
+  pname = "phonewave-qseecom";
+  version = "0-unstable-2026-12-21";
+  src = phonewave + "/services/fingerprint";
+
+  env.NIX_CFLAGS_COMPILE = toString [
+    "-I${minkipc}/listeners/libfsservice/fs"
+    "-I${minkipc}/listeners/libfsservice/gpfs"
+    "-I${minkipc}/listeners/libfsservice/cmn"
+  ];
+
+  buildPhase = ''
+    runHook preBuild
+    flags=(-std=gnu11 -O2 -Wall -Wextra -Werror -Iuff/include)
+    "$CC" "''${flags[@]}" \
+      '-DGATEKEEPER_STATE_DIRECTORY="/var/lib/qseecom-gatekeeper"' \
+      gatekeeper/gatekeeper-worker.c gatekeeper/gatekeeper-qseecom.c \
+      -ldl -o qseecom-gatekeeper-worker
+    "$CC" "''${flags[@]}" -Wno-unused-function -pthread -Igoodix \
+      gatekeeper/qseecom-secure-storage.c goodix/secure-storage.c \
+      -o qseecom-secure-storage
+    runHook postBuild
+  '';
+
+  doCheck = stdenv.buildPlatform.canExecute stdenv.hostPlatform;
+  checkPhase = ''
+    runHook preCheck
+    "$CC" "''${flags[@]}" gatekeeper/test_gatekeeper_qseecom.c -o test-gatekeeper
+    ./test-gatekeeper
+    "$CC" "''${flags[@]}" goodix/test_secure_storage.c goodix/secure-storage.c -o test-storage
+    mkdir storage-fixture
+    ./test-storage "$PWD/storage-fixture"
+    runHook postCheck
+  '';
+
+  installPhase = ''
+    runHook preInstall
+    install -Dm755 -t "$out/bin" qseecom-gatekeeper-worker qseecom-secure-storage
+    runHook postInstall
+  '';
+
+  meta = {
+    description = "Phonewave Gatekeeper and protected storage for legacy Qualcomm QSEECOM";
+    homepage = "https://github.com/denialwm/phonewave/tree/main/services/fingerprint/gatekeeper";
+    license = lib.licenses.lgpl21Plus;
+    platforms = [ "aarch64-linux" ];
+  };
+}

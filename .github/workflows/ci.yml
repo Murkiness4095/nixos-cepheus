@@ -158,6 +158,10 @@ jobs:
         if: github.event_name == 'pull_request'
         run: nix build --no-link -L .#packages.aarch64-linux.braun
 
+      - name: Test Phonewave QSEECOM on ARM64
+        if: github.event_name == 'pull_request'
+        run: nix build --no-link -L .#packages.aarch64-linux.phonewave-qseecom
+
       - name: Build Denial on ARM64
         if: github.event_name == 'pull_request'
         run: nix build --no-link -L .#packages.aarch64-linux.denial
