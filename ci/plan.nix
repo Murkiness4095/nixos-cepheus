@@ -11,6 +11,7 @@ let
 in
 flake.mkPlan {
   nativeTty = true;
+  tmpfsRoot = envOr "CEPHEUS_TMPFS_ROOT" "false" == "true";
   variant = envOr "CEPHEUS_VARIANT" "tty";
   gapps = envOr "CEPHEUS_GAPPS" "false" == "true";
   username = envOr "CEPHEUS_USERNAME" "cepheus";

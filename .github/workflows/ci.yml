@@ -16,6 +16,10 @@ on:
         type: choice
         options: [tty, denial]
         default: tty
+      tmpfs_root:
+        description: Build a tmpfs-root candidate and export its system closure
+        type: boolean
+        default: false
       with_gapps:
         description: "[droidloom] 带 GApps (Include GApps)"
         type: boolean
@@ -92,6 +96,7 @@ jobs:
     env:
       PR_URL: ${{ needs.authorize-image.outputs.pr-url }}
       CEPHEUS_VARIANT: ${{ inputs.variant || 'tty' }}
+      CEPHEUS_TMPFS_ROOT: ${{ inputs.tmpfs_root && 'true' || 'false' }}
       CEPHEUS_GAPPS: ${{ (inputs.variant == 'denial' && inputs.with_gapps) && 'true' || 'false' }}
       CEPHEUS_USERNAME: ${{ github.event.inputs.username || 'cepheus' }}
       CEPHEUS_PASSWORD: ${{ github.event.inputs.password || 'cepheus' }}
@@ -265,7 +270,15 @@ jobs:
           ln -s "$(realpath result-rootfs)" dist/rootfs.img
           ln -s "$(realpath result-esp)" dist/esp.img
           ln -s "$(realpath result-kernel/Image)" dist/Image
+          if [[ "$CEPHEUS_TMPFS_ROOT" == true ]]; then
+            toplevel=$(realpath result-toplevel)
+            nix-store --query --requisites "$toplevel" | xargs nix-store --export | zstd -T0 -o dist/system-closure.nar.zst
+            printf '%s\n' "$toplevel" > dist/SYSTEM-CLOSURE
+          fi
           (cd dist && sha256sum Image esp.img rootfs.img > SHA256SUMS)
+          if [[ "$CEPHEUS_TMPFS_ROOT" == true ]]; then
+            (cd dist && sha256sum system-closure.nar.zst SYSTEM-CLOSURE >> SHA256SUMS)
+          fi
           printf 'commit=%s\nvariant=%s\npr=%s\n' \
             "$GITHUB_SHA" "$CEPHEUS_VARIANT" "${PR_URL:-none}" \
             > dist/BUILD-INFO
@@ -285,7 +298,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
         with:
-          name: cepheus-${{ env.CEPHEUS_VARIANT }}${{ env.CEPHEUS_GAPPS == 'true' && '-gapps' || '' }}
+          name: cepheus-${{ env.CEPHEUS_VARIANT }}${{ env.CEPHEUS_GAPPS == 'true' && '-gapps' || '' }}${{ env.CEPHEUS_TMPFS_ROOT == 'true' && '-tmpfs' || '' }}
           path: dist
           if-no-files-found: error
 

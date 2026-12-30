@@ -75,6 +75,7 @@
         {
           variant ? "tty",
           nativeTty ? false,
+          tmpfsRoot ? false,
           gapps ? false,
           username ? "cepheus",
           password ? "cepheus",
@@ -92,6 +93,7 @@
               {
                 cepheus.username = username;
                 cepheus.password = password;
+                cepheus.rootfs.tmpfsRoot.enable = tmpfsRoot;
               }
             ];
           };
@@ -112,6 +114,7 @@
         {
           variant ? "tty",
           nativeTty ? false,
+          tmpfsRoot ? false,
           gapps ? false,
           username ? "cepheus",
           password ? "cepheus",
@@ -121,6 +124,7 @@
             inherit
               variant
               nativeTty
+              tmpfsRoot
               gapps
               username
               password
