@@ -28,7 +28,7 @@
     };
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     cepheus-linux = {
-      url = "github:Murkiness4095/linux-perpetua/8262745b520b7e7452e39477f7344f0562c392a0";
+      url = "tarball+https://codeload.github.com/Murkiness4095/linux-perpetua/legacy.tar.gz/90abbcbc2911081bb4bfd9126770c7e72442de18";
       flake = false;
     };
     phonewave = {
