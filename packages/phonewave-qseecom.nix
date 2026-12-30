@@ -5,7 +5,6 @@
   stdenv,
 }:
 let
-  minkipc = fetchFromGitHub {
   quic-teec = fetchFromGitHub {
     owner = "qualcomm";
     repo = "quic-teec";
@@ -18,6 +17,7 @@ let
     rev = "a3fce5f34d7b30f12d7b9161185171c6fe137737";
     hash = "sha256-TyUSlpPoShpEdyfoWZbQKN6o26Yoj3Pygu4=";
   };
+  minkipc = fetchFromGitHub {
     owner = "qualcomm";
     repo = "minkipc";
     rev = "6ab4aedfbbacd366f0e064c1c72b09ad54b31761";
