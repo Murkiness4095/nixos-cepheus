@@ -31,10 +31,11 @@ def exchange(transport, app_id, ordinal, command, size):
     struct.pack_into("<III", packet, 0, 0, 1002, command)
     request = ctypes.create_string_buffer(64)
     response = ctypes.create_string_buffer(64)
-    local = time.localtime()
+    seconds, nanoseconds = divmod(time.time_ns(), 1_000_000_000)
+    local = time.localtime(seconds)
     msec = (local.tm_hour * 3600 + local.tm_min * 60 + local.tm_sec) * 1000
-    msec += time.time_ns() // 1_000_000 % 1000
-    struct.pack_into("<IIQ", request, 4, size, ordinal, msec)
+    msec += nanoseconds // 1_000_000
+    struct.pack_into("<II4xQ", request, 4, size, ordinal, msec)
     args = struct.pack("<IIIIQQQIIII", app_id, 64, 64, 0,
                        ctypes.addressof(request), ctypes.addressof(response),
                        ctypes.addressof(packet), size, 0, 32, 36)
