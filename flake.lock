@@ -3,13 +3,13 @@
     "cepheus-linux": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-VWWguwhoAsyP86bW55hNHSNiqIGgcpCRq453aiL1dSo=",
+        "narHash": "sha256-FsKJjqqfZdVv66GaKV0qyfVKRAJmQepJ5Pyjna46T3U=",
         "type": "tarball",
-        "url": "https://codeload.github.com/Murkiness4095/linux-perpetua/legacy.tar.gz/90abbcbc2911081bb4bfd9126770c7e72442de18"
+        "url": "https://codeload.github.com/Murkiness4095/linux-perpetua/legacy.tar.gz/264266e9b0f2ee7f48ab341089289c53ef56a72e"
       },
       "original": {
         "type": "tarball",
-        "url": "https://codeload.github.com/Murkiness4095/linux-perpetua/legacy.tar.gz/90abbcbc2911081bb4bfd9126770c7e72442de18"
+        "url": "https://codeload.github.com/Murkiness4095/linux-perpetua/legacy.tar.gz/264266e9b0f2ee7f48ab341089289c53ef56a72e"
       }
     },
     "cepheus-support": {
