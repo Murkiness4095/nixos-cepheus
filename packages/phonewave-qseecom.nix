@@ -50,6 +50,11 @@ stdenv.mkDerivation {
   installPhase = ''
     runHook preInstall
     install -Dm755 -t "$out/bin" qseecom-gatekeeper-worker qseecom-secure-storage
+    units="$out/lib/systemd/system"
+    install -Dm644 -t "$units" gatekeeper/system/qseecom-{gatekeeper.socket,gatekeeper@.service,secure-storage.service}
+    substituteInPlace \
+      "$units/qseecom-gatekeeper@.service" "$units/qseecom-secure-storage.service" \
+      --replace-fail /usr/lib/phonewave-fingerprint/ "$out/bin/"
     runHook postInstall
   '';
 
