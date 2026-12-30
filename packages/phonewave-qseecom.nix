@@ -5,7 +5,7 @@
   stdenv,
 }:
 let
-  quic-teec = fetchFromGitHub {
+  quic_teec = fetchFromGitHub {
     owner = "qualcomm";
     repo = "quic-teec";
     rev = "736419e25a2033aac3292a10a93e394a90750ca3";
@@ -38,11 +38,11 @@ stdenv.mkDerivation {
 
   buildPhase = ''
     runHook preBuild
-    flags=(-std=gnu11 -O2 -Wall -Wextra -Werror -Iuff/include -I''${goodix} -I''${quic-teec}/libqcomtee/include -I''${quic-teec}/libqcomtee/src -I''${qcbor}/inc -I''${minkipc}/listeners/libfsservice/fs -I''${minkipc}/listeners/libfsservice/gpfs -I''${minkipc}/listeners/libfsservice/cmn)
+    flags=(-std=gnu11 -O2 -Wall -Wextra -Werror -Iuff/include -I''${goodix} -I''${quic_teec}/libqcomtee/include -I''${quic_teec}/libqcomtee/src -I''${qcbor}/inc -I''${minkipc}/listeners/libfsservice/fs -I''${minkipc}/listeners/libfsservice/gpfs -I''${minkipc}/listeners/libfsservice/cmn)
     "$CC" "''${flags[@]}" -pthread -DGATEKEEPER_STATE_DIRECTORY="/var/lib/qseecom-gatekeeper" \
       "$goodix/goodix-service-worker.c" "$goodix/goodix-worker-ops.c" "$goodix/goodix-sz-ops.c" \
       "$goodix/keymaster-shared-secret.c" "$goodix/keymaster-wrapped-key.c" "$goodix/keymaster-qti.c" \
-      "$quic-teec/libqcomtee/src/qcomtee_object.c" "$quic-teec/libqcomtee/src/objects/credentials_obj.c" "$quic-teec/libqcomtee/src/objects/mem_obj.c" \
+      "$quic_teec/libqcomtee/src/qcomtee_object.c" "$quic_teec/libqcomtee/src/objects/credentials_obj.c" "$quic_teec/libqcomtee/src/objects/mem_obj.c" \
       "$qcbor/src/UsefulBuf.c" "$qcbor/src/ieee754.c" "$qcbor/src/qcbor_encode.c" "$qcbor/src/qcbor_decode.c" "$qcbor/src/qcbor_err_to_str.c" \
       -o qseecom-goodix-worker
     "$CC" "''${flags[@]}" \
