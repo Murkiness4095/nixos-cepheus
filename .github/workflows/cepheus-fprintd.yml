@@ -1,0 +1,44 @@
+name: Cepheus Denial fingerprint checks
+on:
+  push:
+    branches: [ci/cepheus-scm-handoff]
+    paths: [.github/workflows/cepheus-fprintd.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  fingerprint:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 6fb73a73e44b78668b9af91c169c34b296549fb7
+          persist-credentials: false
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
+        with:
+          install_url: https://releases.nixos.org/nix/nix-2.35.6/install
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - name: Check opt-in Denial configuration
+        run: |
+          nix eval --impure --raw --expr '
+            let
+              flake = builtins.getFlake (toString ./.);
+              denial = flake.nixosConfigurations.cepheus-denial;
+              enabled = (denial.extendModules {
+                modules = [ { cepheus.fingerprint.enable = true; } ];
+              }).config;
+            in
+              assert !denial.config.cepheus.fingerprint.enable;
+              assert enabled.services.fprintd.enable && !enabled.services.fprintd.enablePam;
+              assert !(enabled.systemd.services ? qseecom-secure-storage-rpmb);
+              assert enabled.environment.etc."denial/fingerprint.json".mode == "0444";
+              enabled.services.fprintd.package.drvPath
+          '
+      - name: Build and test fprintd, UFF and the Denial presentation helper
+        run: |
+          set -euo pipefail
+          nix build --no-link -L \
+            .#packages.aarch64-linux.phonewave-fprintd \
+            .#packages.aarch64-linux.phonewave-qseecom
