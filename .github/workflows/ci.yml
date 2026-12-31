@@ -90,6 +90,7 @@ jobs:
       contents: read
       pull-requests: read
     env:
+      NIX_CONFIG: access-tokens = github.com=${{ github.token }}
       PR_URL: ${{ needs.authorize-image.outputs.pr-url }}
       CEPHEUS_VARIANT: ${{ inputs.variant || 'tty' }}
       CEPHEUS_GAPPS: ${{ (inputs.variant == 'denial' && inputs.with_gapps) && 'true' || 'false' }}
