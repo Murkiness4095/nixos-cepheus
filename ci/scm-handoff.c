@@ -6,6 +6,10 @@
 #include <Protocol/LoadedImage.h>
 
 #define TEST_KERNEL L"\\EFI\\cepheus-qsee-c0952da\\Image.efi"
+#define CEPHEUS_SCM_REVISION 0x00010002ULL
+
+_Static_assert(OFFSET_OF(QCOM_SCM_PROTOCOL, ScmExitBootServicesHandler) == 0x30,
+               "SCM callback must match the Cepheus 2412.74 protocol table");
 
 static EFI_GUID loaded_image_guid = EFI_LOADED_IMAGE_PROTOCOL_GUID;
 static EFI_GUID device_path_guid = EFI_DEVICE_PATH_PROTOCOL_GUID;
@@ -51,8 +55,10 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *table)
     status = bs->LocateProtocol(&scm_guid, NULL, (VOID **)&scm);
     if (EFI_ERROR(status))
         return status;
-    if (scm->Revision != QCOM_SCM_PROTOCOL_REVISION || !scm->ScmExitBootServicesHandler)
+    if (scm->Revision != CEPHEUS_SCM_REVISION || !scm->ScmExitBootServicesHandler) {
+        table->ConOut->OutputString(table->ConOut, L"Cepheus SCM protocol revision unsupported\r\n");
         return EFI_UNSUPPORTED;
+    }
 
     status = bs->HandleProtocol(image, &loaded_image_guid, (VOID **)&self);
     if (EFI_ERROR(status))
