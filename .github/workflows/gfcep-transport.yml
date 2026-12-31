@@ -65,3 +65,20 @@ jobs:
           dir=$(mktemp -d)
           trap 'rm -rf "$dir"' EXIT
           "$RUNNER_TEMP/test-goodix-storage" "$dir"
+  package:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 0f18e0db282a28cf028afc1e87b0a0f1dae1b2ce
+          persist-credentials: false
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
+        with:
+          install_url: https://releases.nixos.org/nix/nix-2.35.6/install
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - name: Build and test the Phonewave QSEECOM package
+        run: |
+          set -euo pipefail
+          out=$(nix build --no-link --print-out-paths -L .#packages.aarch64-linux.phonewave-qseecom)
+          test -x "$out/bin/gfcep-worker"
