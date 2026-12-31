@@ -65,6 +65,7 @@ in
   imports = [
     (denial-source + "/nix/module.nix")
     ./droidloom.nix
+    ./fingerprint.nix
   ];
 
   config = lib.mkMerge [

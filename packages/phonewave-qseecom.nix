@@ -7,8 +7,8 @@ let
   phonewave = fetchFromGitHub {
     owner = "Murkiness4095";
     repo = "phonewave";
-    rev = "ed62552b8763cd607489a2e9f6ca55b99bf99012";
-    hash = "sha256-7o60D3oM3PHiMBL9gwkHR4FBCAQvsUQ1NRXZD5LzrZc=";
+    rev = "b26337321110667ad3944583e1e116e80599a982";
+    hash = "sha256-FE1AYActdOqZGfyqDJydYYk8JzA7MQbW9rU41alzBu4=";
   };
   minkipc = fetchFromGitHub {
     owner = "qualcomm";
