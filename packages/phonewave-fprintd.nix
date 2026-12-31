@@ -4,6 +4,7 @@
   libfprint,
   phonewave-qseecom,
   pkg-config,
+  python3,
   rustPlatform,
   systemd,
   wayland,
@@ -62,6 +63,8 @@ let
     postPatch = (old.postPatch or "") + ''
       cp ${driver}/uff.c libfprint/drivers/uff.c
       cp ${driver}/test-uff-suspend.c tests/test-uff-suspend.c
+      substituteInPlace tests/test-uff-suspend.c \
+        --replace-fail '#!/usr/bin/python3' '#!${python3}/bin/python3'
       substituteInPlace libfprint/drivers/uff.c \
         --replace-fail '"/usr/lib/phonewave-fingerprint/helper"' '"${helper}/bin/helper"'
     '';
