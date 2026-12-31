@@ -15,7 +15,7 @@
       flake = false;
     };
     denial-source = {
-      url = "github:denialwm/denial/v0.7.12";
+      url = "github:denialwm/denial/v0.7.15";
       flake = false;
     };
     denial-apps-source = {
