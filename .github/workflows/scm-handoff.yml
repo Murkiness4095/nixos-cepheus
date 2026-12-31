@@ -1,0 +1,52 @@
+name: Cepheus EFI SCM handoff diagnostic
+on:
+  push:
+    branches: [ci/cepheus-scm-handoff]
+    paths: [ci/scm-handoff.c, .github/workflows/scm-handoff.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  efi:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tianocore/edk2
+          ref: b03a21a63e3bd001f52c527e5a57feddb53a690b
+          path: edk2
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Project-Aloha/mu_aloha_platforms
+          ref: 994c2a064372aa56213f8ad79bda02d8b8e81c75
+          path: aloha
+          persist-credentials: false
+          sparse-checkout: Platforms/QcomModulePkg/Include
+      - name: Install the EFI toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm
+      - name: Build and inspect the temporary AArch64 EFI driver
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          clang --target=aarch64-pc-windows-msvc -ffreestanding -fshort-wchar -Wall -Wextra -Werror -O2 \
+            -I edk2/MdePkg/Include -I edk2/MdePkg/Include/AArch64 \
+            -I aloha/Platforms/QcomModulePkg/Include -c ci/scm-handoff.c -o scm-handoff.obj
+          lld-link /nodefaultlib /machine:arm64 /fixed:no /entry:efi_main \
+            /subsystem:efi_boot_service_driver /out:out/scm-handoff-aa64.efi scm-handoff.obj
+          llvm-readobj --file-headers --coff-basereloc out/scm-handoff-aa64.efi | tee pe.txt
+          grep -F 'IMAGE_FILE_MACHINE_ARM64' pe.txt
+          grep -F 'IMAGE_SUBSYSTEM_EFI_BOOT_SERVICE_DRIVER' pe.txt
+          grep -F 'DIR64' pe.txt
+          (cd out && sha256sum scm-handoff-aa64.efi > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scm-handoff-aa64
+          path: out/
+          if-no-files-found: error
