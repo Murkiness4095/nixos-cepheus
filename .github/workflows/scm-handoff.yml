@@ -31,7 +31,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y clang lld llvm
-      - name: Build and inspect the temporary AArch64 EFI driver
+      - name: Build and inspect the temporary AArch64 EFI application
         run: |
           set -euo pipefail
           mkdir -p out
@@ -39,10 +39,10 @@ jobs:
             -I edk2/MdePkg/Include -I edk2/MdePkg/Include/AArch64 \
             -I aloha/Platforms/QcomModulePkg/Include -c ci/scm-handoff.c -o scm-handoff.obj
           lld-link /nodefaultlib /machine:arm64 /fixed:no /entry:efi_main \
-            /subsystem:efi_boot_service_driver /out:out/scm-handoff-aa64.efi scm-handoff.obj
+            /subsystem:efi_application /out:out/scm-handoff-aa64.efi scm-handoff.obj
           llvm-readobj --file-headers --coff-basereloc out/scm-handoff-aa64.efi | tee pe.txt
           grep -F 'IMAGE_FILE_MACHINE_ARM64' pe.txt
-          grep -F 'IMAGE_SUBSYSTEM_EFI_BOOT_SERVICE_DRIVER' pe.txt
+          grep -F 'IMAGE_SUBSYSTEM_EFI_APPLICATION' pe.txt
           grep -F 'DIR64' pe.txt
           (cd out && sha256sum scm-handoff-aa64.efi > SHA256SUMS)
       - uses: actions/upload-artifact@v4
