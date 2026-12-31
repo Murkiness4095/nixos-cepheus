@@ -90,6 +90,7 @@ jobs:
       contents: read
       pull-requests: read
     env:
+      NIX_CONFIG: access-tokens = github.com=${{ github.token }}
       PR_URL: ${{ needs.authorize-image.outputs.pr-url }}
       CEPHEUS_VARIANT: ${{ inputs.variant || 'tty' }}
       CEPHEUS_GAPPS: ${{ (inputs.variant == 'denial' && inputs.with_gapps) && 'true' || 'false' }}
@@ -173,6 +174,9 @@ jobs:
           if [[ $PR_BRANCH == automation/update-denial ]] ||
             grep -Exq 'packages/(denial-mobile-apps\.nix|denial/apps\.json)' <<<"$files"; then
             nix build --no-link -L .#packages.aarch64-linux.denial-mobile-apps
+          fi
+          if grep -Exq 'packages/(calls-manager\.nix|denial/apps\.json)' <<<"$files"; then
+            nix build --no-link -L .#packages.aarch64-linux.calls-manager
           fi
           if grep -Exq 'packages/screen-record\.nix|flake\.lock' <<<"$files"; then
             nix build --no-link -L .#packages.aarch64-linux.screen-record

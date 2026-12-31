@@ -7,13 +7,17 @@
   stdenv,
   zstd,
 }:
-stdenv.mkDerivation (finalAttrs: {
+let
+  manifest = builtins.fromJSON (builtins.readFile ./denial/apps.json);
+  package = manifest.packages.calls-manager;
+in
+stdenv.mkDerivation {
   pname = "calls-manager";
-  version = "2026.12.25.r8-1";
+  version = lib.removeSuffix "-aarch64.pkg.tar.zst" (lib.removePrefix "calls-manager-" package.file);
 
   src = fetchurl {
-    url = "https://packages.denialwm.org/phone/aarch64/calls-manager-${finalAttrs.version}-aarch64.pkg.tar.zst";
-    hash = "sha256-qMNYrMWu32bY1xHvaVsl3Ni5y+aVMzTiEdKsOwtBIWE=";
+    url = "${manifest.repository}/${package.file}";
+    inherit (package) hash;
   };
   dontUnpack = true;
   nativeBuildInputs = [
@@ -38,4 +42,4 @@ stdenv.mkDerivation (finalAttrs: {
     mainProgram = "calls-manager";
     platforms = [ "aarch64-linux" ];
   };
-})
+}

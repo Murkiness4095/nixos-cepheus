@@ -15,7 +15,7 @@
       flake = false;
     };
     denial-source = {
-      url = "github:denialwm/denial/v0.7.12";
+      url = "github:denialwm/denial/v0.7.15";
       flake = false;
     };
     denial-apps-source = {
@@ -28,7 +28,7 @@
     };
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     cepheus-linux = {
-      url = "github:Murkiness4095/linux-perpetua/8262745b520b7e7452e39477f7344f0562c392a0";
+      url = "github:Murkiness4095/linux-perpetua/cepheus";
       flake = false;
     };
     phonewave = {
@@ -188,6 +188,7 @@
       packages.aarch64-linux.braun = denial.pkgs.callPackage ./packages/braun.nix {
         inherit (inputs) phonewave;
       };
+      packages.aarch64-linux.calls-manager = denial.pkgs.callPackage ./packages/calls-manager.nix { };
       packages.aarch64-linux.denial-mobile-apps =
         nixpkgs.legacyPackages.aarch64-linux.callPackage ./packages/denial-mobile-apps.nix
           { };

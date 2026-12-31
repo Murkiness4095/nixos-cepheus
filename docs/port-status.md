@@ -2,7 +2,7 @@
 
 [返回首页](../README.md) · [刷机教程](flash.md) · [启动与恢复](boot.md) · [设备配置](configuration.md)
 
-2026-12-17，按维护电脑时间记录。测试机的 RTC 时间异常。系统基于 [TTY 构建 49858754080](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/49858754080) 和实机 UFS 修正，随后启用当时的整目录绑定配置（与当前按路径持久化的单文件模板不同）。[Denial 构建 49863924441](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/49863924441) 成功，以下硬件结果均来自 TTY。
+记录包含 Linux 7.0 的早期验证和后续 Perpetua 7.3.7 的专项测试。测试机的 RTC 时间异常。2026-12-17 的早期 TTY 系统基于[构建 49858754080](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/49858754080)和 UFS 修正，使用当时的整目录持久化配置。以下各节的结果只适用于所述构建和测试条件。
 
 下文的构建编号和 `f74b5c3` 等提交属于 `nixos-cepheus`。迁移到[独立内核仓库](https://github.com/Murkiness4095/cepheus-linux) 后，驱动和设备树链接指向对应的内核提交。实测结果以各段记录的构建与启动方式为准。
 
@@ -23,6 +23,18 @@
 这次测试中所有多点触控槽均已释放，但 `EVIOCGKEY` 仍显示 `BTN_TOUCH` 按下。[驱动补丁](https://github.com/Murkiness4095/cepheus-linux/commit/d9253a2d215d8885ca239570b6f080d3a442487c)按实际接触的触点集合更新按键状态。
 
 [构建 49988238242](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/49988238242) 的内核和设备树配合本机 tmpfs initrd 启动后，曾有 8 个触点不释放。I²C 跟踪显示芯片软复位后重新上报了相同位置的触点。手机平放后再次复位，默认扫描模式下双指滑动产生 852 条坐标事件，峰值 2 个触点，松手后 10 个槽均为空，`BTN_TOUCH` 从 1 回到 0。异常触点的成因待查。
+
+Generation 52 的 Linux 7.3.7 在原生 I²C（400 kHz）上绑定了 `2-0049` 的 `stmfts`，保留 GPIO12 硬件复位。驱动在释放复位后等待 ready 中断，超时会使探测失败。移除复位 GPIO 会让驱动在未收到 ready 时继续配置。另一台机器同时更换总线、移除复位 GPIO 并保持 AVDD 上电，无法据此区分总线、复位或供电故障。需要故障镜像的版本、运行 DTB 和探测日志，先区分探测失败与已注册但无坐标事件。
+
+### PN553 NFC
+
+[ARM64 候选](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/52946646374)启用了 I²C9 的 QUPv3 父节点和 GPI DMA。测试机沿用 Generation 52 的内核、initrd 和系统闭包，只替换测试启动项的 DTB（SHA-256：`ccceeeb03797ff359292d6b8274a9c930095e3fd19de4cbb1e15b50acc6ae85f`）。默认启动项未改。
+
+运行设备树中两个节点均为 `okay`，`1-0028` 绑定 `nxp-nci_i2c`，`nfc0` 通过 Linux NFC Generic Netlink 完成上电初始化，协议掩码为 `0xfe`。5 秒轮询未发现目标；尚未读回实体标签的数据，也未验证冷启动或 Android 安全元件。
+
+## 内核集成状态
+
+IPA RX 边界检查、关机 SCM 路径、SPMI 唤醒中断、SMB5、NFC、红外和 Goodix `gfcep` 传输改动已合入 [Perpetua `cepheus`](https://github.com/Murkiness4095/linux-perpetua/tree/cepheus)。各候选的构建与实机结果不能替代合并后内核的回归。`gfcep` 传输尚未在真机验证，也不含录入和解锁。
 
 ## 真机验证范围
 
@@ -83,7 +95,7 @@ Linux 7.3.7 的日志确认 Denial 请求了 `poweroff`。重启后读取 PM8150
 | 硬件 | 状态 | 说明 |
 |---|---|---|
 | CPU、内存、UFS 存储 | 可用 | 8 核在线，读写校验一致，首启扩容 |
-| 显示屏（EA8076 DSI） | 可用 | 1080×2340，背光可调 |
+| 显示屏（EA8076 DSI） | 可用 | 1080×2340，背光可调；Linux 7.3.7 真机当前模式为 60 Hz。LineageOS 米 9 面板配置为 60 Hz；[Android 90 Hz 超频](https://xdaforums.com/t/mod-overclock-your-screen-to-77hz-android-13-android-14.4615791/post-89878516)是社区报告，未在 Linux 上验证 |
 | Adreno 640 GPU | 可用 | Mesa 离屏 OpenGL ES 3.2 通过；桌面合成未验证 |
 | 触控（FTS521） | 部分 | 有多指事件；偶发残留触点待查 |
 | 按键、电源键 | 可用 | 音量键、电源键、resin |
@@ -93,8 +105,8 @@ Linux 7.3.7 的日志确认 Denial 请求了 `poweroff`。重启后读取 PM8150
 | 音频播放（CS35L41 扬声器） | 可用 | 见[音频与 SLIM 采集](#音频与-slim-采集) |
 | 耳机/耳麦检测 | 部分 | 耳机插孔输入设备存在；输出通路未验证 |
 | 音频采集（WCD9340 麦克风） | 未支持 | SLIM TX AFE 端口启动被 DSP 拒绝 |
-| 充电（SMB2 / PM8150B） | 可用 | USB 充电时电量上升 |
-| 无线充电（IDTP9220） | 未验证 | 驱动已编入，无测试 |
+| 有线充电（PM8150B） | 部分 | USB 充电时电量上升；Generation 52 的 USB 主机连接为 5 V Type-C。[固定档位 PD 的 SMB5 候选已通过 ARM64 构建](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/52948721590)，未上机验证协商和实际充电功率 |
+| 无线充电（IDTP9220） | 未支持 | 旧内核有驱动；Generation 52 的 Linux 7.3.7 枚举了 `0-003b`，但未绑定驱动 |
 | 电池电量计（QCOM FG） | 部分 | `qcom-battery` 可读；部分电池节点读取失败 |
 | RTC | 部分 | RTC1 可定时唤醒；RTC0 读取失败，年份异常 |
 | 休眠（s2idle） | 部分 | 能唤醒；日志有 I²C 超时 |
@@ -102,8 +114,9 @@ Linux 7.3.7 的日志确认 Denial 请求了 `poweroff`。重启后读取 PM8150
 | 振动马达 | 未支持 | 没有对应的输入/触觉节点 |
 | 姿态传感器（IMU/磁力计） | 未支持 | 设备树未接入；IIO 仅有 PMIC ADC |
 | 相机（CAMSS） | 未支持 | 没有 video/media 节点；参见[传感器接入](#相机传感器接入) |
-| NFC（NXP NCI） | 待验证 | 已接入 I²C9 和 Linux NCI 驱动；仍需验证控制器初始化及实体标签读卡。不包含 Android 安全元件支持 |
-| 指纹 | 未支持 | 设备树中没有指纹节点 |
+| NFC（NXP NCI） | 部分 | 候选 DTB 上控制器初始化通过，实体标签未验证。见 [PN553 NFC](#pn553-nfc) |
+| 指纹（Goodix） | 未支持 | Generation 52 有 `/dev/tee_fp`，但不支持候选的 QSEECOM 传输接口。[TTY 候选已通过 ARM64 构建](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/52949619954)，尚未在真机验证 `gfcep` 传输。候选未接入兼容 `gfcep` 的指纹 worker，不能录入或解锁 |
+| 红外发射 | 未验证 | [SPI1 `ir-spi` 候选已通过 ARM64 构建](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/52947644594)；尚未用实体接收器解码 |
 | 蜂窝调制解调器（移动数据） | 未支持 | Qualcomm QMI 服务已可通过 QRTR 访问，但 SM8150 IPA 数据网口缺失，ModemManager 无法创建调制解调器 |
 | 定位（GPS） | 部分 | 已在真机通过 QMI LOC 启停定位会话；卫星定位和桌面应用尚未验证 |
 | 通知 | 可用 | Denial 实现 `org.freedesktop.Notifications`，capabilities 为 `actions body icon-static persistence` |

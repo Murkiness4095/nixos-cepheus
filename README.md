@@ -1,6 +1,6 @@
 # nixos-cepheus
 
-在小米 9（`cepheus`，骁龙 855 / SM8150）上运行 NixOS。实测启动链为 **Mu UEFI → systemd-boot → Linux 7.0.0-sm8150 → NixOS 27.05 TTY**。系统装在手机内置 UFS 上，已验证 ext4 根目录和可选的 tmpfs 根目录。
+小米 9（`cepheus`，骁龙 855 / SM8150）的 NixOS 移植。手机从 **Mu UEFI → systemd-boot → NixOS** 启动，内核由 [linux-perpetua](https://github.com/Murkiness4095/linux-perpetua/tree/cepheus) 提供。内置 UFS 支持 ext4 或 tmpfs 根目录；可选 Denial Mobile 桌面和 Droidloom。
 
 > [!WARNING]
 > **新 ESP 和 rootfs 的全新安装仍待验证。** CI 内核和设备树已在现有 ESP 上启动 tmpfs 系统。新 ESP 已离线核对 4096 字节逻辑扇区。旧镜像菜单中的 `UEFI DTB` 曾导致白屏和竖线，请勿选择。升级前保留可用的 ESP 和系统世代。
@@ -18,18 +18,22 @@
 | 启用 Denial Mobile、配置二进制缓存 | [Cachix 配置](#denial-二进制缓存) · [设备配置](docs/configuration.md) |
 | 构建 TTY 或 Denial 镜像、检查 CI 缓存 | [构建与维护](docs/build.md) |
 
-## 实机进度
+## 实机状态
 
-截至 2026-12-17，测试机已将 Mu UEFI 写入 `boot`，保留独立的 OrangeFox Recovery。Fastboot 重启和 NixOS 内普通重启均直接进入 TTY。拔线关机后按电源键冷启动仍待验证。
+测试机已启动 Linux 7.3.7 和 Denial，USB NCM 可用于 SSH。以下是不同测试世代的结果，不代表新镜像已完成整机回归。
 
-| 状态 | 实测范围 |
+| 功能 | 已验证与限制 |
 | --- | --- |
-| 已通过 | 内置存储读写和首启扩容、屏幕和亮度、音量键、USB NCM 和 SSH、Adreno 640 离屏渲染、双栈防火墙自动启动、扬声器播放 |
-| 部分可用 | 2.4 GHz Wi-Fi 已联网。触控曾出现残留触点，复位后双指滑动和松手通过。蓝牙能扫描，未测配对。USB 充电时电量上升。s2idle 能定时唤醒，日志有 I²C 超时。 |
-| 当前受阻 | 内置麦克风采集被 DSP/AFE 拒绝。两个 5 GHz 热点在 5180 MHz 认证超时。RTC 时间异常。 |
-| 尚未验收 | Denial 镜像已构建，未在米 9 上启动。桌面合成、手势、自动旋转、姿态传感器、相机、指纹、NFC、蜂窝与定位仍待验证。 |
+| 显示、触控 | EA8076 当前运行在 1080×2340、60 Hz。已有多指坐标实测；部分机器的触控启动失败仍待复现。 |
+| 无线、音频 | 2.4 GHz 已联网；5 GHz 在指定 160 MHz 热点通过测试。扬声器有实测，其他音频路径见[移植进度](docs/port-status.md)。 |
+| NFC、红外 | NFC 候选 DTB 完成了控制器初始化，未测实体标签。红外候选已构建，未用实体接收器解码。 |
+| 充电、指纹 | 5 V Type-C 充电可用，固定 PD 快充未实测；当前内核未绑定无线充电驱动。Goodix 的传输候选不含录入和解锁。 |
 
-上表记录的是 7.0 内核的实测结果，不代表 Perpetua 已通过实机验收。旧内核和配置保留在 [`linux-7.0`](https://github.com/Murkiness4095/nixos-cepheus/tree/linux-7.0)。各项驱动的详细状态见[移植进度](docs/port-status.md#驱动状态总表)。
+完整状态与验证条件见[真机验证记录](docs/port-status.md)。旧配置保留在归档标签 [`archive/linux-7.0`](https://github.com/Murkiness4095/nixos-cepheus/tree/archive/linux-7.0)，不再维护。
+
+## 仓库边界
+
+本仓库维护米 9 的 NixOS 模块、固件选择、启动和镜像。驱动与设备树在 [内核仓库](https://github.com/Murkiness4095/linux-perpetua/tree/cepheus)维护。账号、应用、Home Manager 和地区配置放在个人 flake，直接从 [minimal](examples/minimal/) 或 [flake-parts](examples/flake-parts/) 示例开始。已安装的设备用 [更新与回退](docs/flash.md#6-更新与回退) 写入新世代，不需要重刷镜像。
 
 ## Denial 二进制缓存
 
@@ -44,7 +48,7 @@ nixConfig = {
 };
 ```
 
-缓存由个人配置按需启用。已验证缓存中 `aarch64-linux` 的 Denial 0.7.3 签名。能否复用取决于完整的 Nix store 路径，详见[如何核对缓存命中](docs/configuration.md#核对缓存命中)。
+缓存由个人配置按需启用。能否复用取决于完整的 Nix store 路径，详见[如何核对缓存命中](docs/configuration.md#核对缓存命中)。
 
 ## 硬件组件来源
 
