@@ -30,9 +30,10 @@ else
     shell = release "denial-${version}" asset.shell;
     engine = release "denial-flutter-engine-1.${version}" asset.engine;
     settingsLock = builtins.fromJSON (builtins.readFile (source + "/settings/SOURCE_LOCK.json"));
-    # Denial 0.7.12 lacks both the battery fallback and hotspot settings.
-    needsSettingsBackports =
-      settingsLock.denial_apps.revision == "1a91d9e3749c487d2a04b1e8fa43e889bb9f244f";
+    needsSettingsBackports = builtins.elem settingsLock.denial_apps.revision [
+      "1a91d9e3749c487d2a04b1e8fa43e889bb9f244f" # Denial 0.7.12
+      "862ba2c8bea62dacbc1e41dcdeff122ecc8b5325" # Denial 0.7.15
+    ];
     hotspotPatch = pkgs.fetchurl {
       url = "https://github.com/duckyduckG/denial-apps/commit/aaa24323bd8946673c5b676eb6764f42761a813a.patch";
       hash = "sha256-1JCG75JmxBiqOIglvNQPXYy4kKjcMYNpKXb3kqtC3f4=";
