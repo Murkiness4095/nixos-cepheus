@@ -212,9 +212,7 @@
         };
 
       packages.aarch64-linux.cachix = nixpkgs.legacyPackages.aarch64-linux.cachix.bin;
-      packages.aarch64-linux.phonewave-qseecom = base.pkgs.callPackage ./packages/phonewave-qseecom.nix {
-        inherit (inputs) phonewave;
-      };
+      packages.aarch64-linux.phonewave-qseecom = base.pkgs.callPackage ./packages/phonewave-qseecom.nix { };
 
       checks = lib.genAttrs [ system "aarch64-linux" ] (
         platform:

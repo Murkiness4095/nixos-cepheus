@@ -1,10 +1,15 @@
 {
   fetchFromGitHub,
   lib,
-  phonewave,
   stdenv,
 }:
 let
+  phonewave = fetchFromGitHub {
+    owner = "Murkiness4095";
+    repo = "phonewave";
+    rev = "ed62552b8763cd607489a2e9f6ca55b99bf99012";
+    hash = "sha256-7o60D3oM3PHiMBL9gwkHR4FBCAQvsUQ1NRXZD5LzrZc=";
+  };
   minkipc = fetchFromGitHub {
     owner = "qualcomm";
     repo = "minkipc";
@@ -33,6 +38,9 @@ stdenv.mkDerivation {
     "$CC" "''${flags[@]}" -Wno-unused-function -pthread -Igoodix \
       gatekeeper/qseecom-secure-storage.c goodix/secure-storage.c \
       -o qseecom-secure-storage
+    "$CC" "''${flags[@]}" -Wno-unused-function -pthread -DGOODIX_GFCEP \
+      goodix/goodix-service-worker.c goodix/goodix-sz-ops.c goodix/gfcep-qseecom.c \
+      -o gfcep-worker
     runHook postBuild
   '';
 
@@ -44,12 +52,17 @@ stdenv.mkDerivation {
     "$CC" "''${flags[@]}" goodix/test_secure_storage.c goodix/secure-storage.c -o test-storage
     mkdir storage-fixture
     ./test-storage "$PWD/storage-fixture"
+    "$CC" "''${flags[@]}" -DGOODIX_GFCEP goodix/test_gfcep_ops.c goodix/goodix-sz-ops.c -o test-gfcep-ops
+    ./test-gfcep-ops
+    "$CC" "''${flags[@]}" goodix/test_gfcep_qseecom.c goodix/gfcep-qseecom.c \
+      -Wl,--wrap=ioctl -o test-gfcep-qseecom
+    ./test-gfcep-qseecom
     runHook postCheck
   '';
 
   installPhase = ''
     runHook preInstall
-    install -Dm755 -t "$out/bin" qseecom-gatekeeper-worker qseecom-secure-storage
+    install -Dm755 -t "$out/bin" qseecom-gatekeeper-worker qseecom-secure-storage gfcep-worker
     units="$out/lib/systemd/system"
     install -Dm644 -t "$units" gatekeeper/system/qseecom-{gatekeeper.socket,gatekeeper@.service,secure-storage.service}
     substituteInPlace \
@@ -59,7 +72,7 @@ stdenv.mkDerivation {
   '';
 
   meta = {
-    description = "Phonewave Gatekeeper and protected storage for legacy Qualcomm QSEECOM";
+    description = "Phonewave fingerprint, Gatekeeper and protected storage for legacy Qualcomm QSEECOM";
     homepage = "https://github.com/denialwm/phonewave/tree/main/services/fingerprint/gatekeeper";
     license = lib.licenses.lgpl21Plus;
     platforms = [ "aarch64-linux" ];
