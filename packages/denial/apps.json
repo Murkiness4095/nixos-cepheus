@@ -2,32 +2,32 @@
   "repository": "https://packages.denialwm.org/phone/aarch64",
   "packages": {
     "denial-app-phone": {
-      "file": "denial-app-phone-2026.12.30.r375-2-aarch64.pkg.tar.zst",
-      "hash": "sha256-pMhWWz8oCtqkEiW5zodKv1R3s/zmnAtGdBvfZQh0rBU="
+      "file": "denial-app-phone-2026.12.30.r407-1-aarch64.pkg.tar.zst",
+      "hash": "sha256-86fhw0uoQHUKVIaMTG0c0EZiCGnfQ+Aaij8yeJmAFIA="
     },
     "denial-app-camera": {
-      "file": "denial-app-camera-2026.12.30.r375-2-aarch64.pkg.tar.zst",
-      "hash": "sha256-RsJVkzE6Fr7ly86+sqwP1ExobFgh1661AoAMyl8mQhA="
+      "file": "denial-app-camera-2026.12.30.r407-1-aarch64.pkg.tar.zst",
+      "hash": "sha256-9O+e1AknU0HXVk55NtW8h9DqhpvaoRLRzItEN1ajmZg="
     },
     "denial-app-clock": {
-      "file": "denial-app-clock-2026.12.30.r375-2-aarch64.pkg.tar.zst",
-      "hash": "sha256-SWK4t/F9OeEtPXCiu+jz73I5aIT9QOO3+UTYOZ31ndw="
+      "file": "denial-app-clock-2026.12.30.r407-1-aarch64.pkg.tar.zst",
+      "hash": "sha256-cLXhDZzZPdMaOMjqcodielGqKgnB+jDc8/b5/2xGqnw="
     },
     "denial-app-files": {
-      "file": "denial-app-files-2026.12.30.r375-2-aarch64.pkg.tar.zst",
-      "hash": "sha256-PsqPWx6YXyvCYoEJFtob0p4IJVWJzcrtIloXSOz62Lc="
+      "file": "denial-app-files-2026.12.30.r407-1-aarch64.pkg.tar.zst",
+      "hash": "sha256-nW/T1bci65a12C7SbmO4de9Xb7rLjDH6QXu9dc5Olvk="
     },
     "denial-app-gallery": {
-      "file": "denial-app-gallery-2026.12.30.r375-2-aarch64.pkg.tar.zst",
-      "hash": "sha256-ETUGJM75nccVii4KtTcEKKEl5ItW05U76b98xaH0WNo="
+      "file": "denial-app-gallery-2026.12.30.r407-1-aarch64.pkg.tar.zst",
+      "hash": "sha256-PzzQt2yt6dDUU3Or3+wegKoMQ3/p7OjVgtmMxP+yvLY="
     },
     "denial-app-sensors": {
-      "file": "denial-app-sensors-2026.12.30.r375-2-aarch64.pkg.tar.zst",
-      "hash": "sha256-4WPurhRkw3LH9VPm8l+QbZ1v6xWg6HIek280dnbHDGU="
+      "file": "denial-app-sensors-2026.12.30.r407-1-aarch64.pkg.tar.zst",
+      "hash": "sha256-AA2nI7LQVXpo3VFb3pQa5CrYAp4WP69G106F1GqHb0s="
     },
     "vector5": {
-      "file": "vector5-2026.12.29.r46-2-aarch64.pkg.tar.zst",
-      "hash": "sha256-46xKlrxeyE+ep0pyTSwXH7rn9VvaS1gRE5gYKrQRwqI="
+      "file": "vector5-2026.12.30.r49-2-aarch64.pkg.tar.zst",
+      "hash": "sha256-tRnDI9yqGHI4BpzwZI7PiO/oZ3VGImXoXsGgknzZ8J8="
     }
   }
 }

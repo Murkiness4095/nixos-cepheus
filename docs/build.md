@@ -46,7 +46,7 @@ ESP 检查使用临时 FAT 文件系统和占位文件，验证 ext4、tmpfs 启
 
 ## 内核维护与升级
 
-`main` 的 `cepheus-linux` 输入跟踪 [linux-perpetua 的 `cepheus` 分支](https://github.com/Murkiness4095/linux-perpetua/tree/cepheus)，实际构建使用 `flake.lock` 中的提交。米 9 的配置片段在内核仓库的 `devices/cepheus/kernel.config`，设备树仍由 systemd-boot 加载，不嵌入内核。旧内核保留在移植仓库的 [`linux-7.0`](https://github.com/Murkiness4095/nixos-cepheus/tree/linux-7.0) 分支。
+`main` 的 `cepheus-linux` 输入跟踪 [linux-perpetua 的 `cepheus` 分支](https://github.com/Murkiness4095/linux-perpetua/tree/cepheus)，实际构建使用 `flake.lock` 中的提交。内核 PR 合并不会自动换掉这个提交。米 9 的配置片段在 `devices/cepheus/kernel.config`，设备树由 systemd-boot 加载。旧配置保留在 [`archive/linux-7.0`](https://github.com/Murkiness4095/nixos-cepheus/tree/archive/linux-7.0) 标签，不再维护。
 
 升级时先推送内核修改，再在移植仓库更新并提交锁文件：
 
@@ -61,13 +61,15 @@ nix flake check --no-build --all-systems
 ## Dependency updates
 
 [Update Denial](../.github/workflows/update-denial.yml) polls every 15 minutes
-and opens or refreshes one PR on `automation/update-denial` as soon as a new
-numbered Denial release exists. A quiet poll only reads the release feed.
-The PR updates the flake pin, `flake.lock`, and `packages/denial/release.json`,
-and native ARM64 CI builds the Denial package on it. `ci/update-denial.py
---check` prints a newer tag without changing files; run it without arguments to
-apply the update locally. If a relay already hears about releases, dispatch the
-`denial-release` event to start the run immediately instead.
+and opens or refreshes one PR on `automation/update-denial` when the numbered
+release or official ARM64 app index changes. The release update refreshes the
+flake pin, `flake.lock`, and `packages/denial/release.json`; the app update
+refreshes `packages/denial/apps.json` independently. The package repository
+can remove old archives, so refresh the manifest before retrying a Denial
+image that fails with an app archive HTTP 404. Dispatch a `denial` image build
+on the updated ref to verify the full app closure; the default PR image is TTY.
+`ci/update-denial.py --check` prints a newer tag without changing files. The
+`denial-release` event can start the updater immediately.
 
 Nixpkgs is updated separately every Friday at 10:23 Singapore time (02:23 UTC)
 by [Update nixpkgs](../.github/workflows/update-nixpkgs.yml). Each updater

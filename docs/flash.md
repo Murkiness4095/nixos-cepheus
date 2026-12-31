@@ -58,7 +58,7 @@ lsblk -o NAME,PARTLABEL,SIZE,LOG-SEC,FSTYPE
 
 测试机上：
 
-- ESP：标签 `mindowsp`，512 MiB FAT32，挂载于 `/boot/efi`。
+- ESP：标签 `mindowsesp`，512 MiB FAT32，挂载于 `/boot/efi`。
 - 根目录：标签 `mindowswin`，ext4，使用 tmpfs 根时挂载到 `/sysroot-storage`。
 
 分区标签由 `cepheus.espPartition` 和 `cepheus.rootPartition` 指定。**下面的分区名是占位示例，请换成你手机上实际的分区名：**
@@ -98,12 +98,16 @@ ssh cepheus@172.16.42.1
 
 ## 6. 更新与回退
 
-在手机上构建并写入新世代（需要 `/boot/efi` 已挂载）：
+已有 NixOS 不用重刷 `boot`、ESP 或 rootfs。在个人配置的 flake 目录更新硬件输入，确认 ESP 已挂载，再写入新世代：
 
 ```sh
-sudo nixos-rebuild boot --flake <你的配置路径>
-sudo reboot
+nix flake update nixos-cepheus
+findmnt -M /boot/efi
+sudo nixos-rebuild boot --flake .#cepheus
+bootctl --esp-path=/boot/efi list
 ```
+
+将 `cepheus` 换成个人配置中的主机名。直接维护本仓库时，按[内核维护与升级](build.md#内核维护与升级)更新 `cepheus-linux`，再选择 `.#cepheus` 或 `.#cepheus-denial`。确认新旧启动项都在后再重启。
 
 - systemd-boot 保留最近 3 代，启动计数失败会回退到旧世代，详见[启动与恢复](boot.md)。
 - 在确认新世代可用前，不要清理旧世代；需要保留的回退系统先建 GC root。

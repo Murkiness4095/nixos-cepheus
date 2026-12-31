@@ -12,8 +12,8 @@
       },
       "original": {
         "owner": "Murkiness4095",
+        "ref": "cepheus",
         "repo": "linux-perpetua",
-        "rev": "8262745b520b7e7452e39477f7344f0562c392a0",
         "type": "github"
       }
     },
