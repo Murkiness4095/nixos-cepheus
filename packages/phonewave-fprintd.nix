@@ -28,7 +28,7 @@ let
     postPatch = ''
       substituteInPlace src/main.rs \
         --replace-fail 'Command::new("loginctl")' 'Command::new("${systemd}/bin/loginctl")' \
-        --replace-fail '"/usr/lib/phonewave-fingerprint"' "\"$out/bin\""
+        --replace-fail '"/usr/lib/phonewave-fingerprint"' '"/run/phonewave-fingerprint/bin"'
     '';
 
     postBuild = ''
@@ -46,7 +46,7 @@ let
 
     postInstall = ''
       mv "$out/bin/phonewave-fingerprint-helper" "$out/bin/helper"
-      install -Dm755 -t "$out/bin" presentation ${phonewave-qseecom}/bin/gfcep-worker
+      install -Dm755 -t "$out/bin" presentation
     '';
   };
   libfprintUff = libfprint.overrideAttrs (old: {
@@ -55,6 +55,7 @@ let
       (driver + "/0001-fix-tests-without-introspection.patch")
       (driver + "/0002-platform-device-discovery.patch")
       (driver + "/0003-build-uff-driver.patch")
+      (driver + "/0004-allow-close-while-suspended.patch")
     ];
     postPatch = (old.postPatch or "") + ''
       cp ${driver}/uff.c libfprint/drivers/uff.c
