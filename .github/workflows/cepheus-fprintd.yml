@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 6fb73a73e44b78668b9af91c169c34b296549fb7
+          ref: e18894d6700938577042850486a2c9ab514195a3
           persist-credentials: false
       - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
         with:
