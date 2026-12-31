@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Murkiness4095/phonewave
-          ref: ad4df67b8001642e9a1adefdd64107bdfb5d9c8f
+          ref: bf8bc74b24e984388b4c14e312a9b699288befa7
           persist-credentials: false
       - name: Check Cepheus transport packet and wrapped-reply handling
         working-directory: services/fingerprint
@@ -32,3 +32,30 @@ jobs:
             goodix/test_gfcep_ops.c goodix/goodix-sz-ops.c -o "$RUNNER_TEMP/test-gfcep-ops"
           "$RUNNER_TEMP/test-gfcep-ops"
           cc -std=gnu11 -Wall -Wextra -Werror -O2 -c goodix/goodix-sz-ops.c -o "$RUNNER_TEMP/goodix-sz-ops.o"
+      - uses: actions/checkout@v4
+        with:
+          repository: qualcomm/minkipc
+          ref: 6ab4aedfbbacd366f0e064c1c72b09ad54b31761
+          path: deps/minkipc
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: qualcomm/quic-teec
+          ref: 736419e25a2036aac3292a10a93e394a90750ca3
+          path: deps/quic-teec
+          persist-credentials: false
+      - name: Check native storage and Cepheus filesystem confinement
+        working-directory: services/fingerprint
+        run: |
+          set -euo pipefail
+          fs=../../deps/minkipc/listeners/libfsservice
+          teec=../../deps/quic-teec/libqcomtee
+          flags=(-std=gnu11 -Wall -Wextra -Werror -Wno-unused-function -pthread
+                 -I"$teec/include" -I"$fs/fs" -I"$fs/gpfs" -I"$fs/cmn")
+          cc "${flags[@]}" -fsyntax-only goodix/secure-storage-service.c
+          cc "${flags[@]}" -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
+            -ffunction-sections -fdata-sections -Wl,--gc-sections goodix/test_storage.c \
+            -o "$RUNNER_TEMP/test-goodix-storage"
+          dir=$(mktemp -d)
+          trap 'rm -rf "$dir"' EXIT
+          "$RUNNER_TEMP/test-goodix-storage" "$dir"
