@@ -3,11 +3,14 @@ let
   cfg = config.cepheus.fingerprint;
   phonewave-qseecom = pkgs.callPackage ../packages/phonewave-qseecom.nix { };
   fprintd = pkgs.callPackage ../packages/phonewave-fprintd.nix { inherit phonewave-qseecom; };
-  installWorkers = pkgs.writeShellScript "install-cepheus-fingerprint-workers" ''
-    exec ${pkgs.coreutils}/bin/install -Dm755 -t /run/phonewave-fingerprint/bin \
+  install = "${pkgs.coreutils}/bin/install";
+  stageRuntime = pkgs.writeShellScript "stage-cepheus-fingerprint-runtime" ''
+    set -e
+    ${install} -Dm755 -t /run/phonewave-fingerprint/bin \
       ${fprintd.helper}/bin/presentation ${phonewave-qseecom}/bin/gfcep-worker
+    ${install} -Dm444 ${sensorConfig} /run/phonewave-fingerprint/tail/fingerprint/sensor.conf
   '';
-  tail = pkgs.writeTextDir "fingerprint/sensor.conf" ''
+  sensorConfig = pkgs.writeText "cepheus-sensor.conf" ''
     [Sensor]
     Id=cepheus-goodix
     Name=Goodix Optical Fingerprint Sensor
@@ -60,14 +63,12 @@ in
       RuntimeDirectoryMode = "0700";
       StateDirectory = "fprint phonewave-fingerprint";
       StateDirectoryMode = "0700";
-      # UFF rejects hard-linked executables, including deduplicated store files.
-      ExecStartPre = installWorkers;
+      # UFF rejects hard-linked artifacts, including deduplicated store files.
+      ExecStartPre = stageRuntime;
       ProtectHome = "tmpfs";
-      BindReadOnlyPaths = [
-        "/run/user"
-        "${tail}:/run/phonewave-fingerprint/tail"
-      ];
+      BindReadOnlyPaths = [ "/run/user" ];
       DeviceAllow = [
+        ""
         "/dev/qseecom_app rw"
         "/dev/tee_fp rw"
         "/dev/fp_illumination rw"

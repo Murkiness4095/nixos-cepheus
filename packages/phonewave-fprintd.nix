@@ -1,4 +1,5 @@
 {
+  coreutils,
   fprintd,
   libfprint,
   phonewave-qseecom,
@@ -28,7 +29,8 @@ let
     postPatch = ''
       substituteInPlace src/main.rs \
         --replace-fail 'Command::new("loginctl")' 'Command::new("${systemd}/bin/loginctl")' \
-        --replace-fail '"/usr/lib/phonewave-fingerprint"' '"/run/phonewave-fingerprint/bin"'
+        --replace-fail '"/usr/lib/phonewave-fingerprint"' '"/run/phonewave-fingerprint/bin"' \
+        --replace-fail '"/usr/bin:/bin"' '"${coreutils}/bin"'
     '';
 
     postBuild = ''
