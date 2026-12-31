@@ -53,7 +53,9 @@ sudo ln -sT "$(readlink -f /run/current-system)" /nix/var/nix/gcroots/cepheus-kn
 
 ### 旧版 ESP 一次性迁移
 
-旧镜像的 `nixos.conf` 和部分手工项引用 `EFI/nixos/` 下的文件。标准重建会清理这些文件。新版在 `boot` 和 `switch` 前检查此类引用；发现后自动迁移并复查，不再中断重建。迁移脚本将引用的文件复制到 `EFI/cepheus-legacy/`，逐个比对后替换对应启动项，保留源文件和 `loader.conf`。同名文件内容不一致时停止，此时重建仍会失败，可在核对后手工重跑。
+旧镜像的 `nixos.conf` 和部分手工项引用 `EFI/nixos/` 下的文件。标准重建会清理这些文件。`boot` 和 `switch` 写入启动项前会检查并迁移这些引用。脚本将引用的文件复制到 `EFI/cepheus-legacy/`，逐个比对后替换对应启动项，保留源文件和 `loader.conf`。同名文件内容不一致或 ESP 空间不足时，重建会停止。
+
+迁移期间源文件和副本同时占用 ESP，某些文件可能在启动项改写前就已复制。遇到 `No space left on device`，先备份 ESP 到其他分区，再核对默认项和已知可用的回退项。将已结束的手工测试项及不再被任何启动项引用的测试文件移出 ESP，再重试写入。不要直接删除 `EFI/nixos/` 下的文件，也不要为腾空间移走唯一可用的回退项。
 
 需要先检查或手工迁移时，在米 9 的移植仓库目录执行。请先备份 ESP 并核对剩余空间。命令从 Cachix 获取 CI 已验证的 `cepheus-legacy-esp`。
 

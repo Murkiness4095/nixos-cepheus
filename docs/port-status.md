@@ -117,7 +117,7 @@ Linux 7.3.7 的日志确认 Denial 请求了 `poweroff`。重启后读取 PM8150
 | NFC（NXP NCI） | 部分 | 候选 DTB 上控制器初始化通过，实体标签未验证。见 [PN553 NFC](#pn553-nfc) |
 | 指纹（Goodix） | 未支持 | Generation 52 有 `/dev/tee_fp`，但不支持候选的 QSEECOM 传输接口。[TTY 候选已通过 ARM64 构建](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/52949619954)，尚未在真机验证 `gfcep` 传输。候选未接入兼容 `gfcep` 的指纹 worker，不能录入或解锁 |
 | 红外发射 | 未验证 | [SPI1 `ir-spi` 候选已通过 ARM64 构建](https://github.com/Murkiness4095/nixos-cepheus/actions/runs/52947644594)；尚未用实体接收器解码 |
-| 蜂窝调制解调器（移动数据） | 未支持 | Qualcomm QMI 服务已可通过 QRTR 访问，但 SM8150 IPA 数据网口缺失，ModemManager 无法创建调制解调器 |
+| 蜂窝（通话、移动数据） | 可用 | 用户实测拨打和接听电话正常，移动数据可上网。短信未验证。旧测试中缺少 IPA 数据网口的结果不代表当前状态。 |
 | 定位（GPS） | 部分 | 已在真机通过 QMI LOC 启停定位会话；卫星定位和桌面应用尚未验证 |
 | 通知 | 可用 | Denial 实现 `org.freedesktop.Notifications`，capabilities 为 `actions body icon-static persistence` |
 | 振动、接近传感器等 PMIC 外设 | 未验证 | 视具体节点而定 |
@@ -155,5 +155,5 @@ sudo journalctl -b -k | grep -Ei 'firmware|adreno|msm|fts|adsp|ath10k|bluetooth|
 2. [x] **验证双栈防火墙自动启动。** 已核对模块、规则与 USB SSH。
 3. [ ] **复测触控和休眠。** 跟踪启动时的残留触点，复测挂起、唤醒、触控、USB 恢复及待机耗电。
 4. [ ] **恢复无线和音频。** 排查 5 GHz 认证超时和随机 MAC，验证更多信道。核实蓝牙固件版本后测配对。扬声器已通过，还需解决麦克风采集（SLIM TX AFE 端口）并测蓝牙音频。
-5. [ ] **补齐外设测试。** 姿态传感器、相机、指纹、NFC、蜂窝、定位、OTG、快充、无线充电及续航均待验证。
+5. [ ] **补齐外设测试。** 姿态传感器、相机、指纹、NFC、短信、定位、OTG、快充、无线充电及续航均待验证。
 6. [ ] **TTY 回归后再测 Denial。** 验证 Mobile 会话、触控坐标与手势、硬件合成、锁屏及唤醒。双系统暂缓。
