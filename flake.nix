@@ -188,6 +188,7 @@
       packages.aarch64-linux.braun = denial.pkgs.callPackage ./packages/braun.nix {
         inherit (inputs) phonewave;
       };
+      packages.aarch64-linux.calls-manager = denial.pkgs.callPackage ./packages/calls-manager.nix { };
       packages.aarch64-linux.denial-mobile-apps =
         nixpkgs.legacyPackages.aarch64-linux.callPackage ./packages/denial-mobile-apps.nix
           { };

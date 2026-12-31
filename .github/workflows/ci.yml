@@ -175,6 +175,9 @@ jobs:
             grep -Exq 'packages/(denial-mobile-apps\.nix|denial/apps\.json)' <<<"$files"; then
             nix build --no-link -L .#packages.aarch64-linux.denial-mobile-apps
           fi
+          if grep -Exq 'packages/(calls-manager\.nix|denial/apps\.json)' <<<"$files"; then
+            nix build --no-link -L .#packages.aarch64-linux.calls-manager
+          fi
           if grep -Exq 'packages/screen-record\.nix|flake\.lock' <<<"$files"; then
             nix build --no-link -L .#packages.aarch64-linux.screen-record
           fi

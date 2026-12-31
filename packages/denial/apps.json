@@ -28,6 +28,10 @@
     "vector5": {
       "file": "vector5-2026.12.30.r49-2-aarch64.pkg.tar.zst",
       "hash": "sha256-tRnDI9yqGHI4BpzwZI7PiO/oZ3VGImXoXsGgknzZ8J8="
+    },
+    "calls-manager": {
+      "file": "calls-manager-2026.12.30.r11-1-aarch64.pkg.tar.zst",
+      "hash": "sha256-C0j34f0McsN1MPHzdKYTxEoTRm4WRFSVKAhGKnsIBaU="
     }
   }
 }

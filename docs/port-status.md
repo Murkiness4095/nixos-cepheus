@@ -34,7 +34,7 @@ Generation 52 的 Linux 7.3.7 在原生 I²C（400 kHz）上绑定了 `2-0049` �
 
 ## 内核集成状态
 
-IPA RX 边界检查、关机 SCM 路径、SPMI 唤醒中断、SMB5、NFC 和红外改动已合入 [Perpetua `cepheus`](https://github.com/Murkiness4095/linux-perpetua/tree/cepheus)。各候选的构建与实机结果不能替代合并后内核的回归。Goodix `gfcep` 仍是独立传输候选，不含录入和解锁。
+IPA RX 边界检查、关机 SCM 路径、SPMI 唤醒中断、SMB5、NFC、红外和 Goodix `gfcep` 传输改动已合入 [Perpetua `cepheus`](https://github.com/Murkiness4095/linux-perpetua/tree/cepheus)。各候选的构建与实机结果不能替代合并后内核的回归。`gfcep` 传输尚未在真机验证，也不含录入和解锁。
 
 ## 真机验证范围
 

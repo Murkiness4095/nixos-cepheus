@@ -47,7 +47,7 @@ let
       url = "${manifest.repository}/${package.file}";
       hash = package.hash;
     };
-  archives = map archive (builtins.attrNames manifest.packages);
+  archives = map archive (builtins.attrNames (removeAttrs manifest.packages [ "calls-manager" ]));
   libraries = [
     alsa-lib
     at-spi2-atk

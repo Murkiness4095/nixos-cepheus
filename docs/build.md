@@ -64,7 +64,8 @@ nix flake check --no-build --all-systems
 and opens or refreshes one PR on `automation/update-denial` when the numbered
 release or official ARM64 app index changes. The release update refreshes the
 flake pin, `flake.lock`, and `packages/denial/release.json`; the app update
-refreshes `packages/denial/apps.json` independently. The package repository
+refreshes `packages/denial/apps.json` independently, including `calls-manager`.
+The package repository
 can remove old archives, so refresh the manifest before retrying a Denial
 image that fails with an app archive HTTP 404. Dispatch a `denial` image build
 on the updated ref to verify the full app closure; the default PR image is TTY.
