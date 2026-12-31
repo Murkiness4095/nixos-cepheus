@@ -1,0 +1,26 @@
+name: Cepheus Phonewave transport checks
+on:
+  push:
+    branches: [ci/cepheus-scm-handoff]
+    paths: [.github/workflows/gfcep-transport.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  transport:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Murkiness4095/phonewave
+          ref: 9aba3096beffe70b6e6d4c0de6ec78242cd25743
+          persist-credentials: false
+      - name: Check Cepheus transport packet and wrapped-reply handling
+        working-directory: services/fingerprint
+        run: |
+          set -euo pipefail
+          cc -std=gnu11 -Wall -Wextra -Werror -O2 -Iuff/include \
+            goodix/test_gfcep_qseecom.c goodix/gfcep-qseecom.c \
+            -Wl,--wrap=ioctl -o "$RUNNER_TEMP/test-gfcep-qseecom"
+          "$RUNNER_TEMP/test-gfcep-qseecom"
