@@ -172,6 +172,7 @@ jobs:
         run: nix build --no-link -L .#packages.aarch64-linux.denial
 
       - name: Build changed mobile packages on ARM64
+        id: mobile
         if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -195,6 +196,22 @@ jobs:
           if grep -Eq '^packages/dmail(\.nix|-.+\.patch)$' <<<"$files"; then
             nix build --no-link -L .#packages.aarch64-linux.dmail
           fi
+          if grep -Fxq packages/phonewave-qseecom.nix <<<"$files"; then
+            path=$(nix build --no-link --print-out-paths --file packages/phonewave-qseecom.nix \
+              --apply 'package: (builtins.getFlake (toString ./.)).nixosConfigurations.cepheus-denial.pkgs.callPackage package {}' --impure)
+            test -x "$path/bin/qseecom-gatekeeper-worker"
+            mkdir -p "$RUNNER_TEMP/phonewave-qseecom"
+            nix-store --export "$path" | zstd -o "$RUNNER_TEMP/phonewave-qseecom/package.nar.zst"
+            printf '%s\n' "$path" > "$RUNNER_TEMP/phonewave-qseecom/STORE-PATH"
+            echo 'qseecom=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: steps.mobile.outputs.qseecom == 'true'
+        with:
+          name: phonewave-qseecom-arm64
+          path: ${{ runner.temp }}/phonewave-qseecom
+          if-no-files-found: error
 
       # Only explicit publication steps receive a Cachix token.
       - name: Build or restore Denial

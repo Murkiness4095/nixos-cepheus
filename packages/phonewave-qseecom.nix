@@ -1,6 +1,7 @@
 {
   fetchFromGitHub,
   lib,
+  pam,
   stdenv,
 }:
 let
@@ -28,10 +29,16 @@ stdenv.mkDerivation {
     "-I${minkipc}/listeners/libfsservice/cmn"
   ];
 
+  postPatch = ''
+    substituteInPlace gatekeeper/gatekeeper-worker.c \
+      --replace-fail '"libpam.so.0"' '"${lib.getLib pam}/lib/libpam.so.0"'
+  '';
+
   buildPhase = ''
     runHook preBuild
     flags=(-std=gnu11 -O2 -Wall -Wextra -Werror -Iuff/include)
     "$CC" "''${flags[@]}" \
+      -DGATEKEEPER_PAM \
       '-DGATEKEEPER_STATE_DIRECTORY="/var/lib/qseecom-gatekeeper"' \
       gatekeeper/gatekeeper-worker.c gatekeeper/gatekeeper-qseecom.c \
       -ldl -o qseecom-gatekeeper-worker
