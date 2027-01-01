@@ -224,6 +224,19 @@ jobs:
             nix-store --export "$path" | zstd -o "$RUNNER_TEMP/phonewave-fingerprint-helper/package.nar.zst"
             printf '%s\n' "$path" > "$RUNNER_TEMP/phonewave-fingerprint-helper/STORE-PATH"
             echo 'fingerprint_helper=true' >> "$GITHUB_OUTPUT"
+
+            path=$(nix build --no-link --print-out-paths --impure --expr '
+              let
+                d = (builtins.getFlake (toString ./.)).nixosConfigurations.cepheus-denial;
+              in d.pkgs.callPackage ./packages/phonewave-fprintd.nix {
+                denial = d.config.programs.denial.package;
+                phonewave-qseecom = d.pkgs.callPackage ./packages/phonewave-qseecom.nix {};
+              }')
+            test -x "$path/libexec/fprintd"
+            mkdir -p "$RUNNER_TEMP/phonewave-fprintd"
+            nix-store --export "$path" | zstd -o "$RUNNER_TEMP/phonewave-fprintd/package.nar.zst"
+            printf '%s\n' "$path" > "$RUNNER_TEMP/phonewave-fprintd/STORE-PATH"
+            echo 'fingerprint_fprintd=true' >> "$GITHUB_OUTPUT"
           fi
 
       - uses: actions/upload-artifact@v4
@@ -231,6 +244,13 @@ jobs:
         with:
           name: phonewave-fingerprint-helper-arm64
           path: ${{ runner.temp }}/phonewave-fingerprint-helper
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: steps.mobile.outputs.fingerprint_helper == 'true'
+        with:
+          name: phonewave-fprintd-arm64
+          path: ${{ runner.temp }}/phonewave-fprintd
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
