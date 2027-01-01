@@ -224,19 +224,14 @@ in
     (lib.mkIf (config.programs.denial.enable && config.services.displayManager.autoLogin.enable) {
       services.greetd = {
         enable = lib.mkDefault true;
-        settings = {
-          default_session = {
-            command = "${pkgs.tuigreet}/bin/tuigreet --time --remember";
-            user = "greeter";
-          };
+        settings = rec {
+          default_session = initial_session;
           initial_session = {
-            # A warm reboot can bring the DSI connector up substantially later
-            # than greetd. Give DRM enough time before denial-session resolves
-            # the card, otherwise it exits with "no usable DRM card".
-            command = "${pkgs.writeShellScript "cepheus-denial-session" ''
+            # After a warm reboot, the DSI connector can come up after greetd.
+            command = toString (pkgs.writeShellScript "cepheus-denial-session" ''
               export DENIAL_DISPLAY_WAIT=120
-              exec ${config.programs.denial.package}/bin/denial-session --start-locked "$@"
-            ''} --start-locked";
+              exec ${config.programs.denial.package}/bin/denial-session --start-locked
+            '');
             user = config.services.displayManager.autoLogin.user;
           };
         };

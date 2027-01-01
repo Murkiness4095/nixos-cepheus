@@ -22,7 +22,10 @@ let
   gatekeeper = hardware.systemd.sockets.qseecom-gatekeeper;
   storage = hardware.systemd.services.qseecom-secure-storage;
   fprintd = hardware.systemd.services.fprintd;
+  login = hardware.services.greetd.settings;
 in
+  assert login.default_session == login.initial_session;
+  assert login.default_session.user == hardware.services.displayManager.autoLogin.user;
   assert !(readOnly.systemd.sockets ? qseecom-gatekeeper);
   assert !(readOnly.systemd.services ? qseecom-secure-storage);
   assert !readOnly.services.fprintd.enable;
