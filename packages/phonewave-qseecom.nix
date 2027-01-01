@@ -8,8 +8,8 @@ let
   phonewave = fetchFromGitHub {
     owner = "Murkiness4095";
     repo = "phonewave";
-    rev = "b26337321110667ad3944583e1e116e80599a982";
-    hash = "sha256-FE1AYActdOqZGfyqDJydYYk8JzA7MQbW9rU41alzBu4=";
+    rev = "0ca57612ef483fef158444fc380eaeab9b1a8c88";
+    hash = "sha256-rrLLDQaAzzPaWjU6QNhiGSU0yTf92wg63PWzwX6fwIk=";
   };
   minkipc = fetchFromGitHub {
     owner = "qualcomm";
