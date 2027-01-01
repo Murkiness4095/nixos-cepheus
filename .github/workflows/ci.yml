@@ -17,7 +17,11 @@ on:
         options: [tty, denial]
         default: tty
       fingerprint_test:
-        description: Build the opt-in Denial fingerprint test and export its closure
+        description: Build an isolated Denial test image and export its closure
+        type: boolean
+        default: false
+      fingerprint_rpmb_writes:
+        description: Enable hardware PIN and fingerprints in the test image (persistent authenticated RPMB writes)
         type: boolean
         default: false
       with_gapps:
@@ -98,6 +102,7 @@ jobs:
       PR_URL: ${{ needs.authorize-image.outputs.pr-url }}
       CEPHEUS_VARIANT: ${{ inputs.variant || 'tty' }}
       CEPHEUS_FINGERPRINT_TEST: ${{ inputs.fingerprint_test && 'true' || 'false' }}
+      CEPHEUS_FINGERPRINT_RPMB_WRITES: ${{ inputs.fingerprint_rpmb_writes && 'true' || 'false' }}
       CEPHEUS_GAPPS: ${{ (inputs.variant == 'denial' && inputs.with_gapps) && 'true' || 'false' }}
       CEPHEUS_USERNAME: ${{ github.event.inputs.username || 'cepheus' }}
       CEPHEUS_PASSWORD: ${{ github.event.inputs.password || 'cepheus' }}
@@ -342,7 +347,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
         with:
-          name: cepheus-${{ env.CEPHEUS_VARIANT }}${{ env.CEPHEUS_GAPPS == 'true' && '-gapps' || '' }}${{ env.CEPHEUS_FINGERPRINT_TEST == 'true' && '-fingerprint' || '' }}
+          name: cepheus-${{ env.CEPHEUS_VARIANT }}${{ env.CEPHEUS_GAPPS == 'true' && '-gapps' || '' }}${{ env.CEPHEUS_FINGERPRINT_TEST == 'true' && '-test' || '' }}${{ env.CEPHEUS_FINGERPRINT_RPMB_WRITES == 'true' && '-fingerprint-rpmb' || '' }}
           path: dist
           if-no-files-found: error
 

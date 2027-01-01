@@ -26,12 +26,11 @@ let
   '';
 in
 {
-  options.cepheus.fingerprint = {
-    enable = lib.mkEnableOption "the experimental Xiaomi Mi 9 fingerprint reader in Denial";
-    allowAuthenticatedRpmbWrites = lib.mkEnableOption ''
-      authenticated RPMB writes for Gatekeeper enrollment (persistent across reboot)
-    '';
-  };
+  options.cepheus.fingerprint.enable = lib.mkEnableOption ''
+    the experimental Xiaomi Mi 9 fingerprint reader and hardware PIN in Denial.
+    Both PIN enrollment and verification require authenticated RPMB writes, which
+    persist across reboots. The stock persist partition remains read-only
+  '';
 
   config = lib.mkIf cfg.enable {
     assertions = [
@@ -50,9 +49,16 @@ in
     users.groups.gatekeeper = { };
     users.users.${config.cepheus.username}.extraGroups = [ "gatekeeper" ];
     systemd.packages = [ phonewave-qseecom ];
-    systemd.sockets.qseecom-gatekeeper.wantedBy = [ "sockets.target" ];
+    systemd.sockets.qseecom-gatekeeper = {
+      wantedBy = [ "multi-user.target" ];
+      bindsTo = [ "qseecom-secure-storage.service" ];
+      after = [ "qseecom-secure-storage.service" ];
+      conflicts = [ "shutdown.target" ];
+      before = [ "shutdown.target" ];
+      unitConfig.DefaultDependencies = false;
+    };
 
-    systemd.services.qseecom-secure-storage = lib.mkIf cfg.allowAuthenticatedRpmbWrites {
+    systemd.services.qseecom-secure-storage = {
       overrideStrategy = "asDropin";
       serviceConfig.ExecStart = [
         ""
@@ -85,6 +91,10 @@ in
       };
     };
 
+    systemd.services.fprintd = {
+      bindsTo = [ "qseecom-gatekeeper.socket" ];
+      after = [ "qseecom-gatekeeper.socket" ];
+    };
     systemd.services.fprintd.serviceConfig = {
       RuntimeDirectory = "phonewave-fingerprint";
       RuntimeDirectoryMode = "0700";

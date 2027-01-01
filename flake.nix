@@ -76,6 +76,7 @@
           variant ? "tty",
           nativeTty ? false,
           fingerprintTest ? false,
+          fingerprintRpmbWrites ? false,
           gapps ? false,
           username ? "cepheus",
           password ? "cepheus",
@@ -95,7 +96,7 @@
                 cepheus.password = password;
               }
               (lib.optionalAttrs fingerprintTest {
-                cepheus.fingerprint.enable = true;
+                cepheus.fingerprint.enable = fingerprintRpmbWrites;
                 cepheus.rootfs.tmpfsRoot.enable = true;
                 users.users.${username}.initialPassword = lib.mkForce null;
                 services.openssh = {
@@ -109,6 +110,7 @@
           };
         in
         assert lib.assertMsg (!fingerprintTest || variant == "denial") "Fingerprint testing requires Denial";
+        assert lib.assertMsg (!fingerprintRpmbWrites || fingerprintTest) "Fingerprint RPMB writes require the isolated fingerprint test image";
         {
           inherit (cfg.config.system.build)
             kernel
@@ -126,6 +128,7 @@
           variant ? "tty",
           nativeTty ? false,
           fingerprintTest ? false,
+          fingerprintRpmbWrites ? false,
           gapps ? false,
           username ? "cepheus",
           password ? "cepheus",
@@ -136,6 +139,7 @@
               variant
               nativeTty
               fingerprintTest
+              fingerprintRpmbWrites
               gapps
               username
               password

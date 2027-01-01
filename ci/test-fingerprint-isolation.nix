@@ -4,7 +4,6 @@ let
   candidate = (denial.extendModules {
     modules = [
       {
-        cepheus.fingerprint.enable = true;
         cepheus.rootfs.tmpfsRoot.enable = true;
         users.users.cepheus.initialPassword = lib.mkForce null;
         services.openssh = {
@@ -17,26 +16,34 @@ let
     ];
   });
   readOnly = candidate.config;
-  enrollment = (candidate.extendModules {
-    modules = [ { cepheus.fingerprint.allowAuthenticatedRpmbWrites = true; } ];
+  hardware = (candidate.extendModules {
+    modules = [ { cepheus.fingerprint.enable = true; } ];
   }).config;
+  gatekeeper = hardware.systemd.sockets.qseecom-gatekeeper;
+  storage = hardware.systemd.services.qseecom-secure-storage;
+  fprintd = hardware.systemd.services.fprintd;
 in
+  assert !(readOnly.systemd.sockets ? qseecom-gatekeeper);
   assert !(readOnly.systemd.services ? qseecom-secure-storage);
-  assert enrollment.fileSystems."/run/persist".options == [ "noauto" "ro" "noload" ];
-  assert enrollment.systemd.services.qseecom-secure-storage.overrideStrategy == "asDropin";
-  assert lib.hasSuffix " --authenticated-rpmb-with-readonly-persist" (
-    lib.last enrollment.systemd.services.qseecom-secure-storage.serviceConfig.ExecStart
-  );
+  assert !readOnly.services.fprintd.enable;
+  assert hardware.fileSystems."/run/persist".options == [ "noauto" "ro" "noload" ];
+  assert lib.hasSuffix " --authenticated-rpmb-with-readonly-persist" (lib.last storage.serviceConfig.ExecStart);
+  assert gatekeeper.wantedBy == [ "multi-user.target" ];
+  assert gatekeeper.unitConfig.DefaultDependencies == false;
+  assert builtins.elem "qseecom-secure-storage.service" gatekeeper.bindsTo;
+  assert builtins.elem "qseecom-secure-storage.service" gatekeeper.after;
+  assert builtins.elem "qseecom-gatekeeper.socket" fprintd.bindsTo;
+  assert builtins.elem "qseecom-gatekeeper.socket" fprintd.after;
+  assert hardware.services.fprintd.enable && !hardware.services.fprintd.enablePam;
+  assert builtins.elem "gatekeeper" hardware.users.users.cepheus.extraGroups;
   assert !normal.cepheus.fingerprint.enable;
   assert !normal.services.fprintd.enable;
   assert !(normal.systemd.sockets ? qseecom-gatekeeper);
   assert !(normal.fileSystems ? "/run/persist");
   assert normal.fileSystems."/".fsType == "ext4";
-  assert readOnly.services.fprintd.enable && !readOnly.services.fprintd.enablePam;
   assert readOnly.fileSystems."/".fsType == "tmpfs";
-  assert readOnly.fileSystems."/run/persist".options == [ "noauto" "ro" "noload" ];
-  assert readOnly.systemd.sockets.qseecom-gatekeeper.wantedBy == [ "sockets.target" ];
-  assert builtins.elem "gatekeeper" readOnly.users.users.cepheus.extraGroups;
+  assert !(readOnly.fileSystems ? "/run/persist");
+  assert !(builtins.elem "gatekeeper" readOnly.users.users.cepheus.extraGroups);
   assert readOnly.users.users.cepheus.initialPassword == null;
   assert readOnly.services.openssh.authorizedKeysFiles == [ "/persist/cepheus-fingerprint-test/authorized_keys" ];
   assert readOnly.services.openssh.settings.PasswordAuthentication == false;
