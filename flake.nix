@@ -97,6 +97,12 @@
               (lib.optionalAttrs fingerprintTest {
                 cepheus.fingerprint.enable = true;
                 cepheus.rootfs.tmpfsRoot.enable = true;
+                users.users.${username}.initialPassword = lib.mkForce null;
+                services.openssh = {
+                  authorizedKeysFiles = lib.mkForce [ "/persist/cepheus-fingerprint-test/authorized_keys" ];
+                  settings.PasswordAuthentication = false;
+                  settings.KbdInteractiveAuthentication = false;
+                };
               })
             ];
           };
