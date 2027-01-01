@@ -1,0 +1,93 @@
+{ config, lib, pkgs, ... }:
+let
+  cfg = config.cepheus.fingerprint;
+  phonewave-qseecom = pkgs.callPackage ../packages/phonewave-qseecom.nix { };
+  fprintd = pkgs.callPackage ../packages/phonewave-fprintd.nix { inherit phonewave-qseecom; };
+  install = "${pkgs.coreutils}/bin/install";
+  stageRuntime = pkgs.writeShellScript "stage-cepheus-fingerprint-runtime" ''
+    set -e
+    ${install} -Dm755 -t /run/phonewave-fingerprint/bin \
+      ${fprintd.helper}/bin/presentation ${phonewave-qseecom}/bin/gfcep-worker
+    ${install} -Dm444 ${sensorConfig} /run/phonewave-fingerprint/tail/fingerprint/sensor.conf
+  '';
+  sensorConfig = pkgs.writeText "cepheus-sensor.conf" ''
+    [Sensor]
+    Id=cepheus-goodix
+    Name=Goodix Optical Fingerprint Sensor
+    Templates=10
+    Worker=gfcep
+    Contact=presentation
+    Presentation=cepheus-goodix
+    Illumination=/dev/fp_illumination
+    Warm=true
+  '';
+in
+{
+  options.cepheus.fingerprint.enable = lib.mkEnableOption "the experimental Xiaomi Mi 9 fingerprint reader in Denial";
+
+  config = lib.mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = config.programs.denial.enable && pkgs.stdenv.hostPlatform.isAarch64;
+        message = "The Cepheus fingerprint reader requires native ARM64 Denial.";
+      }
+    ];
+
+    services.fprintd = {
+      enable = true;
+      enablePam = false;
+      package = fprintd;
+    };
+
+    users.groups.gatekeeper = { };
+    users.users.${config.cepheus.username}.extraGroups = [ "gatekeeper" ];
+    systemd.packages = [ phonewave-qseecom ];
+    systemd.sockets.qseecom-gatekeeper.wantedBy = [ "sockets.target" ];
+
+    # Phonewave rejects authenticated RPMB writes when the OEM store is read-only.
+    fileSystems."/run/persist" = {
+      device = "/dev/disk/by-partlabel/persist";
+      fsType = "ext4";
+      options = [ "noauto" "ro" "noload" ];
+    };
+
+    # LineageOS cepheus vendor.prop: centre (542, 2007), radius 87, native panel pixels.
+    environment.etc."denial/fingerprint.json" = {
+      mode = "0444";
+      text = builtins.toJSON {
+        sensor = "cepheus-goodix";
+        output = "DSI-1";
+        panel_name = "samsung,ea8076";
+        panel_width = 1080;
+        panel_height = 2340;
+        x = 455;
+        y = 1920;
+        width = 174;
+        height = 174;
+        illumination_backend = "panel_fd";
+        max_duration_ms = 3000;
+        settle_ms = 0;
+      };
+    };
+
+    systemd.services.fprintd.serviceConfig = {
+      RuntimeDirectory = "phonewave-fingerprint";
+      RuntimeDirectoryMode = "0700";
+      StateDirectory = "fprint phonewave-fingerprint";
+      StateDirectoryMode = "0700";
+      # UFF rejects hard-linked artifacts, including deduplicated store files.
+      ExecStartPre = stageRuntime;
+      ProtectHome = "tmpfs";
+      BindReadOnlyPaths = [ "/run/user" ];
+      DeviceAllow = [
+        ""
+        "/dev/qseecom_app rw"
+        "/dev/tee_fp rw"
+        "/dev/fp_illumination rw"
+        "/dev/dma_heap/system rw"
+        "char-input r"
+      ];
+      RestrictRealtime = false;
+    };
+  };
+}

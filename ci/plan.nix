@@ -12,6 +12,7 @@ in
 flake.mkPlan {
   nativeTty = true;
   variant = envOr "CEPHEUS_VARIANT" "tty";
+  fingerprintTest = envOr "CEPHEUS_FINGERPRINT_TEST" "false" == "true";
   gapps = envOr "CEPHEUS_GAPPS" "false" == "true";
   username = envOr "CEPHEUS_USERNAME" "cepheus";
   password = envOr "CEPHEUS_PASSWORD" "cepheus";

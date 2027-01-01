@@ -16,6 +16,10 @@ on:
         type: choice
         options: [tty, denial]
         default: tty
+      fingerprint_test:
+        description: Build the opt-in Denial fingerprint test and export its closure
+        type: boolean
+        default: false
       with_gapps:
         description: "[droidloom] 带 GApps (Include GApps)"
         type: boolean
@@ -93,6 +97,7 @@ jobs:
       NIX_CONFIG: access-tokens = github.com=${{ github.token }}
       PR_URL: ${{ needs.authorize-image.outputs.pr-url }}
       CEPHEUS_VARIANT: ${{ inputs.variant || 'tty' }}
+      CEPHEUS_FINGERPRINT_TEST: ${{ inputs.fingerprint_test && 'true' || 'false' }}
       CEPHEUS_GAPPS: ${{ (inputs.variant == 'denial' && inputs.with_gapps) && 'true' || 'false' }}
       CEPHEUS_USERNAME: ${{ github.event.inputs.username || 'cepheus' }}
       CEPHEUS_PASSWORD: ${{ github.event.inputs.password || 'cepheus' }}
@@ -265,7 +270,17 @@ jobs:
           ln -s "$(realpath result-rootfs)" dist/rootfs.img
           ln -s "$(realpath result-esp)" dist/esp.img
           ln -s "$(realpath result-kernel/Image)" dist/Image
+          if [[ "$CEPHEUS_FINGERPRINT_TEST" == true ]]; then
+            toplevel=$(realpath result-toplevel)
+            nix-store --query --requisites "$toplevel" > "$RUNNER_TEMP/fingerprint-closure"
+            mapfile -t closure < "$RUNNER_TEMP/fingerprint-closure"
+            nix-store --export "${closure[@]}" | zstd -T0 -o dist/system-closure.nar.zst
+            printf '%s\n' "$toplevel" > dist/SYSTEM-CLOSURE
+          fi
           (cd dist && sha256sum Image esp.img rootfs.img > SHA256SUMS)
+          if [[ "$CEPHEUS_FINGERPRINT_TEST" == true ]]; then
+            (cd dist && sha256sum system-closure.nar.zst SYSTEM-CLOSURE >> SHA256SUMS)
+          fi
           printf 'commit=%s\nvariant=%s\npr=%s\n' \
             "$GITHUB_SHA" "$CEPHEUS_VARIANT" "${PR_URL:-none}" \
             > dist/BUILD-INFO
@@ -285,7 +300,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
         with:
-          name: cepheus-${{ env.CEPHEUS_VARIANT }}${{ env.CEPHEUS_GAPPS == 'true' && '-gapps' || '' }}
+          name: cepheus-${{ env.CEPHEUS_VARIANT }}${{ env.CEPHEUS_GAPPS == 'true' && '-gapps' || '' }}${{ env.CEPHEUS_FINGERPRINT_TEST == 'true' && '-fingerprint' || '' }}
           path: dist
           if-no-files-found: error
 

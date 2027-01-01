@@ -28,7 +28,7 @@
     };
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     cepheus-linux = {
-      url = "github:Murkiness4095/linux-perpetua/cepheus";
+      url = "github:Murkiness4095/linux-perpetua/c0952da9557b4311e6726f722df1b0c3f1d8180a";
       flake = false;
     };
     phonewave = {
@@ -75,6 +75,7 @@
         {
           variant ? "tty",
           nativeTty ? false,
+          fingerprintTest ? false,
           gapps ? false,
           username ? "cepheus",
           password ? "cepheus",
@@ -93,9 +94,14 @@
                 cepheus.username = username;
                 cepheus.password = password;
               }
+              (lib.optionalAttrs fingerprintTest {
+                cepheus.fingerprint.enable = true;
+                cepheus.rootfs.tmpfsRoot.enable = true;
+              })
             ];
           };
         in
+        assert lib.assertMsg (!fingerprintTest || variant == "denial") "Fingerprint testing requires Denial";
         {
           inherit (cfg.config.system.build)
             kernel
@@ -112,6 +118,7 @@
         {
           variant ? "tty",
           nativeTty ? false,
+          fingerprintTest ? false,
           gapps ? false,
           username ? "cepheus",
           password ? "cepheus",
@@ -121,6 +128,7 @@
             inherit
               variant
               nativeTty
+              fingerprintTest
               gapps
               username
               password
