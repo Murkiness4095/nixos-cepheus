@@ -7,9 +7,19 @@
 
 #define TEST_KERNEL L"\\EFI\\cepheus-qsee-c0952da\\Image.efi"
 #define CEPHEUS_SCM_REVISION 0x00010002ULL
+#define SCM_ARMV8_EXIT_RVA 0x3474
+#define SCM_ARMV8_DEREGISTER_RVA 0x3394
+#define RPMB_LISTENER_ID 0x2000
+
+struct cepheus_scm_armv8 {
+    QCOM_SCM_PROTOCOL prefix;
+    EFI_STATUS (EFIAPI *deregister)(QCOM_SCM_PROTOCOL *protocol, UINT32 listener);
+};
 
 _Static_assert(OFFSET_OF(QCOM_SCM_PROTOCOL, ScmExitBootServicesHandler) == 0x30,
-               "SCM callback must match the Cepheus 2412.74 protocol table");
+               "SCM exit slot must match the Cepheus 2412.74 protocol table");
+_Static_assert(OFFSET_OF(struct cepheus_scm_armv8, deregister) == 0x40,
+               "SCM deregistration slot must match the Cepheus 2412.74 ARMv8 table");
 
 static EFI_GUID loaded_image_guid = EFI_LOADED_IMAGE_PROTOCOL_GUID;
 static EFI_GUID device_path_guid = EFI_DEVICE_PATH_PROTOCOL_GUID;
@@ -35,9 +45,37 @@ struct scm_trace {
 };
 
 struct scm_handoff {
-    QCOM_SCM_PROTOCOL *protocol;
+    struct cepheus_scm_armv8 *scm;
     volatile struct scm_trace *trace;
 };
+
+static struct cepheus_scm_armv8 *find_scm_armv8(EFI_BOOT_SERVICES *bs)
+{
+    EFI_HANDLE handle;
+    UINTN size = sizeof(handle), base, offset;
+    EFI_LOADED_IMAGE_PROTOCOL *image;
+    struct cepheus_scm_armv8 *scm;
+
+    if (bs->LocateHandle(ByProtocol, &scm_guid, NULL, &size, &handle) != EFI_SUCCESS ||
+        size != sizeof(handle) ||
+        bs->HandleProtocol(handle, &loaded_image_guid, (VOID **)&image) != EFI_SUCCESS ||
+        bs->HandleProtocol(handle, &scm_guid, (VOID **)&scm) != EFI_SUCCESS)
+        return NULL;
+
+    base = (UINTN)image->ImageBase;
+    if ((UINTN)scm < base)
+        return NULL;
+    offset = (UINTN)scm - base;
+    if (image->ImageSize < sizeof(*scm) || offset > image->ImageSize - sizeof(*scm) ||
+        image->ImageSize <= SCM_ARMV8_EXIT_RVA || scm->prefix.Revision != CEPHEUS_SCM_REVISION)
+        return NULL;
+
+    // The legacy table shares this revision but has no deregistration slot.
+    if ((UINTN)scm->prefix.ScmExitBootServicesHandler != base + SCM_ARMV8_EXIT_RVA ||
+        (UINTN)scm->deregister != base + SCM_ARMV8_DEREGISTER_RVA)
+        return NULL;
+    return scm;
+}
 
 static VOID publish_trace(volatile struct scm_trace *trace)
 {
@@ -46,7 +84,7 @@ static VOID publish_trace(volatile struct scm_trace *trace)
     __asm__ volatile("dsb sy" ::: "memory");
 }
 
-static VOID EFIAPI release_firmware_listeners(EFI_EVENT event, VOID *context)
+static VOID EFIAPI release_firmware_rpmb(EFI_EVENT event, VOID *context)
 {
     struct scm_handoff *handoff = context;
     volatile struct scm_trace *trace = handoff->trace;
@@ -56,7 +94,8 @@ static VOID EFIAPI release_firmware_listeners(EFI_EVENT event, VOID *context)
     publish_trace(trace);
     if (trace->calls != 1)
         return;
-    trace->status = handoff->protocol->ScmExitBootServicesHandler(handoff->protocol);
+    trace->status = handoff->scm ?
+        handoff->scm->deregister(&handoff->scm->prefix, RPMB_LISTENER_ID) : EFI_UNSUPPORTED;
     trace->returned = 1;
     publish_trace(trace);
 }
@@ -91,7 +130,7 @@ static EFI_STATUS extend_load_options(EFI_BOOT_SERVICES *bs,
 }
 
 // Keep a base relocation in the PE so firmware can load it away from ImageBase.
-static EFI_EVENT_NOTIFY volatile notify = release_firmware_listeners;
+static EFI_EVENT_NOTIFY volatile notify = release_firmware_rpmb;
 
 EFI_STATUS EFIAPI efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *table)
 {
@@ -99,7 +138,6 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *table)
     EFI_LOADED_IMAGE_PROTOCOL *self, *linux_image;
     EFI_DEVICE_PATH_PROTOCOL *volume, *path;
     EFI_DEVICE_PATH_UTILITIES_PROTOCOL *utils;
-    QCOM_SCM_PROTOCOL *scm;
     EFI_HANDLE kernel;
     EFI_EVENT event;
     EFI_STATUS status;
@@ -108,14 +146,7 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *table)
     CHAR16 *options;
     UINT32 options_size;
 
-    status = bs->LocateProtocol(&scm_guid, NULL, (VOID **)&scm);
-    if (EFI_ERROR(status))
-        return status;
-    if (scm->Revision != CEPHEUS_SCM_REVISION || !scm->ScmExitBootServicesHandler) {
-        table->ConOut->OutputString(table->ConOut, L"Cepheus SCM protocol revision unsupported\r\n");
-        return EFI_UNSUPPORTED;
-    }
-
+    handoff.scm = find_scm_armv8(bs);
     status = bs->HandleProtocol(image, &loaded_image_guid, (VOID **)&self);
     if (EFI_ERROR(status))
         return status;
@@ -140,9 +171,8 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *table)
     if (EFI_ERROR(status))
         goto unload;
     bs->SetMem((VOID *)(UINTN)trace_addr, EFI_PAGE_SIZE, 0);
-    handoff.protocol = scm;
     handoff.trace = (volatile struct scm_trace *)(UINTN)trace_addr;
-    handoff.trace->magic = 0x31544d4353504543ULL;
+    handoff.trace->magic = 0x32544d4353504543ULL;
     handoff.trace->calls = 0;
     handoff.trace->returned = 0;
     handoff.trace->status = 0;
