@@ -21,6 +21,7 @@ let
     src = uff;
     sourceRoot = "uff/helper";
     cargoLock.lockFile = uff + "/helper/Cargo.lock";
+    env.RUST_TEST_THREADS = "1";
 
     nativeBuildInputs = [
       pkg-config
@@ -56,6 +57,7 @@ let
   };
   libfprintUff = libfprint.overrideAttrs (old: {
     pname = "libfprint-phonewave";
+    env = (old.env or { }) // { MESON_TESTTHREADS = "2"; };
     patches = (old.patches or [ ]) ++ [
       (driver + "/0001-fix-tests-without-introspection.patch")
       (driver + "/0002-platform-device-discovery.patch")
