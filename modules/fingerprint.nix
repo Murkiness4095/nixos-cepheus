@@ -88,6 +88,30 @@ in
         illumination_backend = "panel_fd";
         max_duration_ms = 3000;
         settle_ms = 0;
+        # EA8076 FOD dim LUT from the stock f1mp and f1p2 panel device trees.
+        dim_layer = [
+          [ 0 255 ]
+          [ 4 235 ]
+          [ 8 234 ]
+          [ 12 233 ]
+          [ 13 232 ]
+          [ 20 229 ]
+          [ 24 227 ]
+          [ 30 224 ]
+          [ 68 208 ]
+          [ 133 192 ]
+          [ 218 176 ]
+          [ 328 160 ]
+          [ 486 144 ]
+          [ 642 128 ]
+          [ 832 112 ]
+          [ 1043 96 ]
+          [ 1267 80 ]
+          [ 1500 64 ]
+          [ 1770 48 ]
+          [ 2000 36 ]
+          [ 2047 33 ]
+        ];
       };
     };
 
