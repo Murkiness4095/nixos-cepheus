@@ -23,7 +23,12 @@ let
   '';
 in
 {
-  options.cepheus.fingerprint.enable = lib.mkEnableOption "the experimental Xiaomi Mi 9 fingerprint reader in Denial";
+  options.cepheus.fingerprint = {
+    enable = lib.mkEnableOption "the experimental Xiaomi Mi 9 fingerprint reader in Denial";
+    allowAuthenticatedRpmbWrites = lib.mkEnableOption ''
+      authenticated RPMB writes for Gatekeeper enrollment (persistent across reboot)
+    '';
+  };
 
   config = lib.mkIf cfg.enable {
     assertions = [
@@ -44,7 +49,14 @@ in
     systemd.packages = [ phonewave-qseecom ];
     systemd.sockets.qseecom-gatekeeper.wantedBy = [ "sockets.target" ];
 
-    # Phonewave rejects authenticated RPMB writes when the OEM store is read-only.
+    systemd.services.qseecom-secure-storage = lib.mkIf cfg.allowAuthenticatedRpmbWrites {
+      overrideStrategy = "asDropin";
+      serviceConfig.ExecStart = [
+        ""
+        "${phonewave-qseecom}/bin/qseecom-secure-storage --authenticated-rpmb-with-readonly-persist"
+      ];
+    };
+
     fileSystems."/run/persist" = {
       device = "/dev/disk/by-partlabel/persist";
       fsType = "ext4";

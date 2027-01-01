@@ -196,7 +196,7 @@ jobs:
           if grep -Eq '^packages/dmail(\.nix|-.+\.patch)$' <<<"$files"; then
             nix build --no-link -L .#packages.aarch64-linux.dmail
           fi
-          if grep -Fxq packages/phonewave-qseecom.nix <<<"$files"; then
+          if grep -Exq 'packages/phonewave-qseecom(\.nix|-.+\.patch)' <<<"$files"; then
             path=$(nix build --no-link --print-out-paths --impure --expr \
               '(builtins.getFlake (toString ./.)).nixosConfigurations.cepheus-denial.pkgs.callPackage ./packages/phonewave-qseecom.nix {}')
             test -x "$path/bin/qseecom-gatekeeper-worker"

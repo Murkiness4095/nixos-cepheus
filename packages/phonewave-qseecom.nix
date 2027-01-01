@@ -22,6 +22,7 @@ stdenv.mkDerivation {
   pname = "phonewave-qseecom";
   version = "0-unstable-2026-12-21";
   src = phonewave + "/services/fingerprint";
+  patches = [ ./phonewave-qseecom-rpmb-overlay.patch ];
 
   env.NIX_CFLAGS_COMPILE = toString [
     "-I${minkipc}/listeners/libfsservice/fs"
@@ -75,6 +76,11 @@ stdenv.mkDerivation {
     substituteInPlace \
       "$units/qseecom-gatekeeper@.service" "$units/qseecom-secure-storage.service" \
       --replace-fail /usr/lib/phonewave-fingerprint/ "$out/bin/"
+    substituteInPlace "$units/qseecom-gatekeeper@.service" \
+      --replace-fail "ExecStart=$out/bin/qseecom-gatekeeper-worker" \
+                     "ExecStart=$out/bin/qseecom-gatekeeper-worker --layout offsets"
+    substituteInPlace "$units/qseecom-secure-storage.service" \
+      --replace-fail 'ReadWritePaths=-/run/persist/data' ""
     runHook postInstall
   '';
 
