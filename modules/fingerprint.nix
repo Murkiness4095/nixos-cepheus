@@ -2,7 +2,10 @@
 let
   cfg = config.cepheus.fingerprint;
   phonewave-qseecom = pkgs.callPackage ../packages/phonewave-qseecom.nix { };
-  fprintd = pkgs.callPackage ../packages/phonewave-fprintd.nix { inherit phonewave-qseecom; };
+  fprintd = pkgs.callPackage ../packages/phonewave-fprintd.nix {
+    inherit phonewave-qseecom;
+    denial = config.programs.denial.package;
+  };
   install = "${pkgs.coreutils}/bin/install";
   stageRuntime = pkgs.writeShellScript "stage-cepheus-fingerprint-runtime" ''
     set -e

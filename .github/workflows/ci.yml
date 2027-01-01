@@ -205,6 +205,28 @@ jobs:
             printf '%s\n' "$path" > "$RUNNER_TEMP/phonewave-qseecom/STORE-PATH"
             echo 'qseecom=true' >> "$GITHUB_OUTPUT"
           fi
+          if grep -Exq 'packages/phonewave-fprintd\.nix|modules/fingerprint\.nix' <<<"$files"; then
+            path=$(nix build --no-link --print-out-paths --impure --expr '
+              let
+                d = (builtins.getFlake (toString ./.)).nixosConfigurations.cepheus-denial;
+                package = d.pkgs.callPackage ./packages/phonewave-fprintd.nix {
+                  denial = d.config.programs.denial.package;
+                  phonewave-qseecom = d.pkgs.callPackage ./packages/phonewave-qseecom.nix {};
+                };
+              in package.helper')
+            test -x "$path/bin/helper"
+            mkdir -p "$RUNNER_TEMP/phonewave-fingerprint-helper"
+            nix-store --export "$path" | zstd -o "$RUNNER_TEMP/phonewave-fingerprint-helper/package.nar.zst"
+            printf '%s\n' "$path" > "$RUNNER_TEMP/phonewave-fingerprint-helper/STORE-PATH"
+            echo 'fingerprint_helper=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: steps.mobile.outputs.fingerprint_helper == 'true'
+        with:
+          name: phonewave-fingerprint-helper-arm64
+          path: ${{ runner.temp }}/phonewave-fingerprint-helper
+          if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
         if: steps.mobile.outputs.qseecom == 'true'
