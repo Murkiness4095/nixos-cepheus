@@ -234,7 +234,8 @@ jobs:
               }')
             test -x "$path/libexec/fprintd"
             mkdir -p "$RUNNER_TEMP/phonewave-fprintd"
-            nix-store --export "$path" | zstd -o "$RUNNER_TEMP/phonewave-fprintd/package.nar.zst"
+            mapfile -t closure < <(nix-store --query --requisites "$path")
+            nix-store --export "${closure[@]}" | zstd -o "$RUNNER_TEMP/phonewave-fprintd/package.nar.zst"
             printf '%s\n' "$path" > "$RUNNER_TEMP/phonewave-fprintd/STORE-PATH"
             echo 'fingerprint_fprintd=true' >> "$GITHUB_OUTPUT"
           fi
