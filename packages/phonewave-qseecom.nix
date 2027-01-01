@@ -57,7 +57,7 @@ stdenv.mkDerivation {
     runHook preCheck
     "$CC" "''${flags[@]}" gatekeeper/test_gatekeeper_qseecom.c -o test-gatekeeper
     ./test-gatekeeper
-    "$CC" "''${flags[@]}" goodix/test_secure_storage.c goodix/secure-storage.c -o test-storage
+    "$CC" "''${flags[@]}" -Wno-unused-function goodix/test_secure_storage.c goodix/secure-storage.c -o test-storage
     mkdir storage-fixture
     ./test-storage "$PWD/storage-fixture"
     "$CC" "''${flags[@]}" -DGOODIX_GFCEP goodix/test_gfcep_ops.c goodix/goodix-sz-ops.c -o test-gfcep-ops
