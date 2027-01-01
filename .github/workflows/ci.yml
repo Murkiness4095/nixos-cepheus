@@ -149,6 +149,9 @@ jobs:
 
       - name: Check tmpfs layout
         run: nix build --no-link .#checks.aarch64-linux.tmpfs-layout
+      - name: Check fingerprint test isolation
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.fingerprint_test)
+        run: nix build --no-link .#checks.aarch64-linux.fingerprint-isolation
 
       - name: Test cache export and restore
         run: bash ci/test-cache.sh

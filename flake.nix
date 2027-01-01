@@ -103,6 +103,7 @@
                   settings.PasswordAuthentication = false;
                   settings.KbdInteractiveAuthentication = false;
                 };
+                boot.initrd.systemd.services.cepheus-initrd-journal.wantedBy = lib.mkForce [ ];
               })
             ];
           };
@@ -237,6 +238,9 @@
           tmpfs-layout =
             assert import ./ci/test-tmpfs.nix { inherit native lib; };
             pkgs.runCommand "test-cepheus-tmpfs" { } "touch $out";
+          fingerprint-isolation =
+            assert import ./ci/test-fingerprint-isolation.nix { inherit denial lib; };
+            pkgs.runCommand "test-cepheus-fingerprint-isolation" { } "touch $out";
           esp-layout =
             pkgs.runCommand "test-cepheus-esp"
               {
