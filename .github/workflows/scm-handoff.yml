@@ -1,7 +1,7 @@
 name: Cepheus EFI SCM handoff diagnostic
 on:
   push:
-    branches: [ci/cepheus-scm-handoff]
+    branches: [ci/cepheus-fod-hs-efi]
     paths: [ci/scm-handoff.c, .github/workflows/scm-handoff.yml]
 
 permissions:

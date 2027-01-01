@@ -5,7 +5,7 @@
 #include <Protocol/EFIScm.h>
 #include <Protocol/LoadedImage.h>
 
-#define TEST_KERNEL L"\\EFI\\cepheus-qsee-c0952da\\Image.efi"
+#define TEST_KERNEL L"\\EFI\\cepheus-fingerprint-1b5d775\\Image.efi"
 #define CEPHEUS_SCM_REVISION 0x00010002ULL
 #define SCM_ARMV8_EXIT_RVA 0x3474
 #define SCM_ARMV8_DEREGISTER_RVA 0x3394
