@@ -1,0 +1,22 @@
+From 437609d206a3a1d3dbed243d97ba03abdb9770b0 Mon Sep 17 00:00:00 2001
+Subject: [PATCH] firmware: qcom: leave DMA space for QSEE app images
+
+---
+ drivers/firmware/qcom/qcom_qseecom_app.c | 2 +-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/firmware/qcom/qcom_qseecom_app.c b/drivers/firmware/qcom/qcom_qseecom_app.c
+--- a/drivers/firmware/qcom/qcom_qseecom_app.c
++++ b/drivers/firmware/qcom/qcom_qseecom_app.c
+@@ -885,7 +885,8 @@ static struct miscdevice qseecom_app_miscdev = {
+ static int qcom_qseecom_app_probe(struct platform_device *pdev)
+ {
+ 	struct qcom_tzmem_pool_config cfg = {
+-		.initial_size	= SZ_8M,
++		/* Leave an 8 MiB DMA slot for signed app images on SM8150. */
++		.initial_size	= SZ_4M,
+ 		.policy		= QCOM_TZMEM_POLICY_ON_DEMAND,
+ 		.increment	= SZ_128K,
+ 		.max_size	= SZ_8M,
+-- 
+2.47.3

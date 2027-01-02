@@ -94,6 +94,10 @@ let
         name = "fastrpc-cepheus-slpi-sid-window";
         patch = ./patches/0007-fastrpc-map-cepheus-slpi-sid-window.patch;
       }
+      {
+        name = "qseecom-reserve-gfcep-image-dma";
+        patch = ./patches/0008-qseecom-reserve-gfcep-image-dma.patch;
+      }
     ];
     inherit configfile;
     config = kernelConfig;
