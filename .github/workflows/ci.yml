@@ -24,6 +24,10 @@ on:
         description: Enable hardware PIN and fingerprints in the test image (persistent authenticated RPMB writes)
         type: boolean
         default: false
+      kernel_only:
+        description: Build and export only the ARM64 kernel candidate
+        type: boolean
+        default: false
       with_gapps:
         description: "[droidloom] 带 GApps (Include GApps)"
         type: boolean
@@ -263,7 +267,7 @@ jobs:
 
       # Only explicit publication steps receive a Cachix token.
       - name: Build or restore Denial
-        if: github.event_name == 'workflow_dispatch' && inputs.variant == 'denial'
+        if: github.event_name == 'workflow_dispatch' && inputs.variant == 'denial' && !inputs.kernel_only
         run: |
           bash ci/cache.sh build denial
           cachix_out=$(nix build --no-link --print-out-paths .#cachix)
@@ -271,7 +275,7 @@ jobs:
           echo "CACHIX_BIN=$cachix_out/bin/cachix" >> "$GITHUB_ENV"
 
       - name: Publish only Denial and its runtime closure
-        if: github.event_name == 'workflow_dispatch' && inputs.variant == 'denial'
+        if: github.event_name == 'workflow_dispatch' && inputs.variant == 'denial' && !inputs.kernel_only
         env:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
         run: |
@@ -297,20 +301,39 @@ jobs:
             fi
           done
 
+      - name: Export kernel-only candidate
+        if: github.event_name == 'workflow_dispatch' && inputs.kernel_only
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/kernel-candidate"
+          mapfile -t closure < <(nix-store --query --requisites result-kernel result-kernelModules)
+          nix-store --export "${closure[@]}" | zstd -T0 -o "$RUNNER_TEMP/kernel-candidate/kernel-closure.nar.zst"
+          cp "$(realpath result-kernel/Image)" "$RUNNER_TEMP/kernel-candidate/Image"
+          printf '%s\n' "$(realpath result-kernel)" > "$RUNNER_TEMP/kernel-candidate/KERNEL-STORE-PATH"
+          printf '%s\n' "$(realpath result-kernelModules)" > "$RUNNER_TEMP/kernel-candidate/MODULES-STORE-PATH"
+          (cd "$RUNNER_TEMP/kernel-candidate" && sha256sum Image kernel-closure.nar.zst > SHA256SUMS)
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.kernel_only
+        with:
+          name: cepheus-arm64-kernel-candidate
+          path: ${{ runner.temp }}/kernel-candidate
+          if-no-files-found: error
+
       - name: Module closure and initrd
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && !inputs.kernel_only
         uses: ./.github/actions/nix-stage
         with:
           stage: initrd
 
       - name: NixOS system
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && !inputs.kernel_only
         uses: ./.github/actions/nix-stage
         with:
           stage: system
 
       - name: Publish sensor services
-        if: github.event_name != 'pull_request' && env.CEPHEUS_VARIANT == 'denial'
+        if: github.event_name != 'pull_request' && env.CEPHEUS_VARIANT == 'denial' && !inputs.kernel_only
         env:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
         run: |
@@ -328,11 +351,11 @@ jobs:
           "$cachix_out/bin/cachix" push nixos-cepheus "$hexagonrpc" "$steinerd"
 
       - name: Build ESP and root filesystem for artifacts only
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && !inputs.kernel_only
         run: bash ci/cache.sh build images
 
       - name: Collect artifacts
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && !inputs.kernel_only
         run: |
           mkdir -p dist
           ln -s "$(realpath result-rootfs)" dist/rootfs.img
@@ -354,7 +377,7 @@ jobs:
             > dist/BUILD-INFO
 
       - name: Publish and verify device rebuild outputs
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !inputs.kernel_only
         env:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
         run: |
@@ -366,7 +389,7 @@ jobs:
           nix store verify --store https://nixos-cepheus.cachix.org --no-contents --sigs-needed 1 "${paths[@]}"
 
       - uses: actions/upload-artifact@v4
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && !inputs.kernel_only
         with:
           name: cepheus-${{ env.CEPHEUS_VARIANT }}${{ env.CEPHEUS_GAPPS == 'true' && '-gapps' || '' }}${{ env.CEPHEUS_FINGERPRINT_TEST == 'true' && '-test' || '' }}${{ env.CEPHEUS_FINGERPRINT_RPMB_WRITES == 'true' && '-fingerprint-rpmb' || '' }}
           path: dist
