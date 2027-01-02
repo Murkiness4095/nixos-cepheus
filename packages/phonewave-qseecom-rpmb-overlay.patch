@@ -1,0 +1,37 @@
+diff --git a/gatekeeper/qseecom-secure-storage.c b/gatekeeper/qseecom-secure-storage.c
+--- a/gatekeeper/qseecom-secure-storage.c
++++ b/gatekeeper/qseecom-secure-storage.c
+@@ -253,7 +253,9 @@
+ int main(int argc, char **argv)
+ {
+ 	bool rpmb_only = argc == 2 && !strcmp(argv[1], "--rpmb-only");
+-	if ((argc != 1 && !rpmb_only) || geteuid() || prctl(PR_SET_DUMPABLE, 0))
++	bool authenticated_overlay = argc == 2 &&
++		!strcmp(argv[1], "--authenticated-rpmb-with-readonly-persist");
++	if ((argc != 1 && !rpmb_only && !authenticated_overlay) || geteuid() || prctl(PR_SET_DUMPABLE, 0))
+ 		return 2;
+ 	unsigned count = rpmb_only ? 2 : LISTENERS;
+ 
+@@ -296,8 +298,7 @@
+-		s.authenticated = !(vfs.f_flag & ST_RDONLY);
+-		if (s.authenticated) {
+-			s.store.canonical = 1;
+-			s.store.persist = fcntl(s.store.base, F_DUPFD_CLOEXEC, 3);
+-		} else {
+-			s.store.persist = private_directory("/var/lib/qseecom-secure-storage/persist");
++		if (!(vfs.f_flag & ST_RDONLY)) {
++			fprintf(stderr, "qseecom secure storage requires read-only stock persist\n");
++			goto done;
+ 		}
++		s.authenticated = authenticated_overlay;
++		s.store.persist = private_directory("/var/lib/qseecom-secure-storage/persist");
+ 		s.store.data = private_directory("/var/lib/qseecom-secure-storage/data");
+@@ -330,7 +331,7 @@
+ 	fprintf(stderr, "QSEECom secure storage ready: %s\n",
+ 		rpmb_only ? "authenticated RPMB only; key programming denied" :
+ 		s.authenticated ?
+-		"canonical protected-file commit and authenticated RPMB; key programming denied" :
++		"private Linux file overlay; stock persist read-only; authenticated RPMB; key programming denied" :
+ 		"private Linux file overlay; stock persist and RPMB read-only");
+ 
+ 	while (!stopping)

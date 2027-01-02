@@ -28,7 +28,7 @@
     };
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     cepheus-linux = {
-      url = "github:Murkiness4095/linux-perpetua/cepheus";
+      url = "github:Murkiness4095/linux-perpetua/e64e949fb335f1ac9dff507a5324989925631900";
       flake = false;
     };
     phonewave = {
@@ -75,6 +75,8 @@
         {
           variant ? "tty",
           nativeTty ? false,
+          fingerprintTest ? false,
+          fingerprintRpmbWrites ? false,
           gapps ? false,
           username ? "cepheus",
           password ? "cepheus",
@@ -93,9 +95,22 @@
                 cepheus.username = username;
                 cepheus.password = password;
               }
+              (lib.optionalAttrs fingerprintTest {
+                cepheus.fingerprint.enable = fingerprintRpmbWrites;
+                cepheus.rootfs.tmpfsRoot.enable = true;
+                users.users.${username}.initialPassword = lib.mkForce null;
+                services.openssh = {
+                  authorizedKeysFiles = lib.mkForce [ "/persist/cepheus-fingerprint-test/authorized_keys" ];
+                  settings.PasswordAuthentication = false;
+                  settings.KbdInteractiveAuthentication = false;
+                };
+                boot.initrd.systemd.services.cepheus-initrd-journal.wantedBy = lib.mkForce [ ];
+              })
             ];
           };
         in
+        assert lib.assertMsg (!fingerprintTest || variant == "denial") "Fingerprint testing requires Denial";
+        assert lib.assertMsg (!fingerprintRpmbWrites || fingerprintTest) "Fingerprint RPMB writes require the isolated fingerprint test image";
         {
           inherit (cfg.config.system.build)
             kernel
@@ -112,6 +127,8 @@
         {
           variant ? "tty",
           nativeTty ? false,
+          fingerprintTest ? false,
+          fingerprintRpmbWrites ? false,
           gapps ? false,
           username ? "cepheus",
           password ? "cepheus",
@@ -121,6 +138,8 @@
             inherit
               variant
               nativeTty
+              fingerprintTest
+              fingerprintRpmbWrites
               gapps
               username
               password
@@ -223,6 +242,9 @@
           tmpfs-layout =
             assert import ./ci/test-tmpfs.nix { inherit native lib; };
             pkgs.runCommand "test-cepheus-tmpfs" { } "touch $out";
+          fingerprint-isolation =
+            assert import ./ci/test-fingerprint-isolation.nix { inherit denial lib; };
+            pkgs.runCommand "test-cepheus-fingerprint-isolation" { } "touch $out";
           esp-layout =
             pkgs.runCommand "test-cepheus-esp"
               {
